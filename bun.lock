@@ -44,10 +44,12 @@
         "typescript": "^7.0.2",
       },
       "peerDependencies": {
+        "@effect/tsgo": ">=0.74.1",
         "oxlint": ">=1.79.0",
         "oxlint-tsgolint": ">=7.0.0",
       },
       "optionalPeers": [
+        "@effect/tsgo",
         "oxlint-tsgolint",
       ],
     },

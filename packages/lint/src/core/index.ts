@@ -172,7 +172,7 @@ export const TEST_FILES = [
 
 /**
  * Base entry — strict TypeScript rules for any project (backend, CLI, library).
- * Library modules (zod) auto-enable when the consumer depends on the library;
+ * Library modules (Effect, Zod) auto-enable when the consumer depends on the library;
  * pass an explicit boolean to force either way.
  *
  * Some of the enabled `typescript/` rules are type-aware (`no-unnecessary-condition`,

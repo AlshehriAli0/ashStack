@@ -10,7 +10,7 @@ Turn any rule off by id in your own `rules` block: `"@ashstack/unistyles/no-marg
 
 Each entry lists the oxlint plugins it turns on, below. You never need to add them: your own `plugins` array is added to the entry's set, not swapped for it. A bare oxlint install runs `eslint`, `typescript`, `unicorn`, `oxc`; `import`, `promise`, `react`, `jsx-a11y`, `react-perf` come from here.
 
-Counting what each entry sets with every module on: **116** rules for plain TypeScript, **219** with React, **287** on React Native, 101 of them written for this package. oxlint's own `correctness` category runs alongside these.
+Counting what each entry sets with every module on: **123** rules for plain TypeScript, **226** with React, **294** on React Native, 108 of them written for this package. oxlint's own `correctness` category runs alongside these.
 
 ## Entry settings
 
@@ -27,6 +27,7 @@ Match the diagnostic prefix, or use the activation column when configuring a lib
 | Diagnostic prefix / page | Added by | Rules | Activation / read when |
 | --- | --- | --- | --- |
 | [`@ashstack/core`](rules/core.md) | `core()` | 5 | always on via `core()` and every entry above it |
+| [`@ashstack/effect-ts`](rules/effect-ts.md) | `core()` | 9 | auto-enabled when Effect 3 or later is a dependency |
 | [`@ashstack/zod`](rules/zod.md) | `core()` | 1 | auto-enabled when `zod` is a dependency |
 | [`@ashstack/react`](rules/react.md) | `react()` | 9 | always on via `react()` and every entry above it |
 | [`@ashstack/query`](rules/query.md) | `react()` | 9 | auto-enabled by `react()` when `@tanstack/react-query` is a dependency |

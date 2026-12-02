@@ -1,7 +1,7 @@
 {
   "name": "@ashstack/lint",
   "version": "0.14.0",
-  "description": "ashStack shared oxlint configuration and custom rules. Entries: core, react, react-native, with per-library rule groups auto-detected from your dependencies. Consume from oxlint.config.mts.",
+  "description": "ashStack shared oxlint configuration and custom rules. Entries: core, react, react-native, effect-ts, with per-library rule groups auto-detected from your dependencies. Consume from oxlint.config.mts.",
   "type": "module",
   "license": "MIT",
   "author": "Ali Alshehri (https://github.com/AlshehriAli0)",
@@ -35,6 +35,10 @@
     "./react-native": {
       "types": "./dist/react-native/index.d.ts",
       "default": "./dist/react-native/index.js"
+    },
+    "./effect-ts": {
+      "types": "./dist/effect-ts/index.d.ts",
+      "default": "./dist/effect-ts/index.js"
     }
   },
   "files": [
@@ -48,10 +52,14 @@
   },
   "peerDependencies": {
     "oxlint": ">=1.79.0",
-    "oxlint-tsgolint": ">=7.0.0"
+    "oxlint-tsgolint": ">=7.0.0",
+    "@effect/tsgo": ">=0.74.1"
   },
   "peerDependenciesMeta": {
     "oxlint-tsgolint": {
+      "optional": true
+    },
+    "@effect/tsgo": {
       "optional": true
     }
   },

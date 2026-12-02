@@ -42,6 +42,7 @@ writeFileSync(
       "@ashstack/fmt": `file:${tarballs.fmt}`,
       oxfmt: "0.65.0",
       oxlint: "1.80.0",
+      effect: "4.2.0",
       zod: "^4.1.5",
     },
   })
@@ -77,6 +78,14 @@ const codes = lintCodes("src/a.ts");
 if (!codes.some(code => code.includes("@ashstack/zod"))) {
   failures.push(`a module rule did not fire from the packed package; saw: ${codes.join(", ") || "nothing"}`);
 }
+writeFileSync(
+  join(consumer, "src/effect.ts"),
+  'import { Effect } from "effect";\nexport const race = Effect.raceAll([]);\n'
+);
+const effectCodes = lintCodes("src/effect.ts");
+if (!effectCodes.includes("@ashstack/effect-ts(no-empty-race)")) {
+  failures.push(`the packed Effect module did not fire: ${effectCodes.join(", ") || "nothing"}`);
+}
 const stylexCodes = lintCodes("src/stylex.tsx");
 if (!stylexCodes.includes("@stylexjs(valid-styles)")) {
   failures.push(
@@ -86,6 +95,7 @@ if (!stylexCodes.includes("@stylexjs(valid-styles)")) {
 
 /** Reads every entry, both import styles and each options type, so a public type the prune dropped fails here. */
 const EVERY_PUBLIC_TYPE = [
+  'import defaultEffectTs, { effectTs, type EffectTsOptions } from "@ashstack/lint/effect-ts";',
   'import defaultCore from "@ashstack/lint/core";',
   'import { core, type CoreOptions, type CoreRuleId } from "@ashstack/lint/core";',
   'import { react, type ReactOptions, type ReactRuleId } from "@ashstack/lint/react";',
@@ -93,11 +103,13 @@ const EVERY_PUBLIC_TYPE = [
   'import type { ModuleManifest, ReactNativeOptions, ReactNativeRuleId } from "@ashstack/lint/react-native";',
   'import { defineConfig } from "oxlint";',
   "",
+  'const effectOptions: EffectTsOptions = { preset: "recommended" };',
   "const coreOptions: CoreOptions = { zod: true };",
   "const reactOptions: ReactOptions = { tailwind: true };",
   "const nativeOptions: ReactNativeOptions = { unistyles: true };",
   "const modules: ModuleManifest[] = [];",
   'const ids: [CoreRuleId, ReactRuleId, ReactNativeRuleId] = ["@ashstack/core/no-comments", "@ashstack/query/no-inline-keys", "@ashstack/unistyles/no-margin"];',
+  "export const effectPresets = [() => effectTs(effectOptions), defaultEffectTs];",
   "export const built = [core(coreOptions), react(reactOptions), reactNative(nativeOptions), defaultCore()];",
   "export const counts = [built.length, modules.length, banGroups.length, ids.length];",
   "export const config = defineConfig({",
