@@ -12,6 +12,15 @@ export type CoreRuleId =
   | "@ashstack/core/no-packed-condition"
   | "@ashstack/core/max-lines"
   | "@ashstack/core/max-complexity"
+  | "@ashstack/effect-ts/forward-fetch-signal"
+  | "@ashstack/effect-ts/no-async-effect-callback"
+  | "@ashstack/effect-ts/no-default-abort-signal"
+  | "@ashstack/effect-ts/no-detached-fork"
+  | "@ashstack/effect-ts/no-eager-side-effects"
+  | "@ashstack/effect-ts/no-empty-race"
+  | "@ashstack/effect-ts/no-empty-retry-policy"
+  | "@ashstack/effect-ts/no-module-scope-run"
+  | "@ashstack/effect-ts/no-throw-in-effect"
   | "@ashstack/zod/prefer-enum";
 
 declare module "oxlint" {
@@ -58,6 +67,78 @@ declare module "oxlint" {
      * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/core.md#ashstackcoremax-complexity
      */
     "@ashstack/core/max-complexity"?: RuleSetting<[number]>;
+    /**
+     * Forward an AbortSignal to a direct fetch of a literal URL inside Effect.promise or Effect.tryPromise.
+     *
+     * **Default: on**, when `effect` 3 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/effect-ts.md#ashstackeffect-tsforward-fetch-signal
+     */
+    "@ashstack/effect-ts/forward-fetch-signal"?: RuleSetting;
+    /**
+     * Keep Effect.try, suspend, failSync, dieSync, generator bodies, and error mappers synchronous.
+     *
+     * **Default: on**, when `effect` 3 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/effect-ts.md#ashstackeffect-tsno-async-effect-callback
+     */
+    "@ashstack/effect-ts/no-async-effect-callback"?: RuleSetting;
+    /**
+     * Declare the AbortSignal parameter of an Effect.promise or Effect.tryPromise callback without a default or rest parameter.
+     *
+     * **Default: on**, when `effect` 3 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/effect-ts.md#ashstackeffect-tsno-default-abort-signal
+     */
+    "@ashstack/effect-ts/no-default-abort-signal"?: RuleSetting;
+    /**
+     * Disallow explicitly detached fibers. Tie background work to a parent fiber or scope.
+     *
+     * **Default: off.** Turn it on by id in your `rules` block.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/effect-ts.md#ashstackeffect-tsno-detached-fork
+     */
+    "@ashstack/effect-ts/no-detached-fork"?: RuleSetting;
+    /**
+     * Keep direct Promise creation, network calls, timers, and throwing JSON parsing out of eager Effect constructors.
+     *
+     * **Default: on**, when `effect` 3 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/effect-ts.md#ashstackeffect-tsno-eager-side-effects
+     */
+    "@ashstack/effect-ts/no-eager-side-effects"?: RuleSetting;
+    /**
+     * Disallow racing a literal empty array of Effects.
+     *
+     * **Default: on**, when `effect` 3 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/effect-ts.md#ashstackeffect-tsno-empty-race
+     */
+    "@ashstack/effect-ts/no-empty-race"?: RuleSetting;
+    /**
+     * Disallow an empty Effect.retry policy, which retries typed failures indefinitely without delay.
+     *
+     * **Default: on**, when `effect` 3 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/effect-ts.md#ashstackeffect-tsno-empty-retry-policy
+     */
+    "@ashstack/effect-ts/no-empty-retry-policy"?: RuleSetting;
+    /**
+     * Disallow direct Effect runtime calls at module scope. Allow startup files through ordinary Oxlint file overrides.
+     *
+     * **Default: off.** Turn it on by id in your `rules` block.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/effect-ts.md#ashstackeffect-tsno-module-scope-run
+     */
+    "@ashstack/effect-ts/no-module-scope-run"?: RuleSetting;
+    /**
+     * Disallow a throw that escapes an Effect generator or an inline Effect.try/tryPromise error mapper.
+     *
+     * **Default: on**, when `effect` 3 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/effect-ts.md#ashstackeffect-tsno-throw-in-effect
+     */
+    "@ashstack/effect-ts/no-throw-in-effect"?: RuleSetting;
     /**
      * Disallow `z.nativeEnum()` and any `z.union()` whose members are all `z.literal()` strings.
      *

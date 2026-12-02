@@ -1,7 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { effectTs } from "../packages/lint/dist/effect-ts/index.js";
 import {
   banGroups,
   core,
@@ -21,6 +22,7 @@ import type {
   Rule,
 } from "../packages/lint/dist/lib/types.js";
 import { codesFrom } from "./harness.js";
+import { inDir, workspace } from "./workspace.js";
 
 const MAX_LINES_CODE = "@ashstack/core(max-lines)";
 const MAX_COMPLEXITY_CODE = "@ashstack/core(max-complexity)";
@@ -82,6 +84,7 @@ const FIXTURES = join(import.meta.dir, "..", "packages", "lint", "fixtures");
 /** Every module toggle on. `restrictedImports` is a value, not a toggle. */
 const ALL_ON: Required<Omit<ReactNativeOptions, "restrictedImports">> = {
   reactCompiler: true,
+  effectTs: true,
   zod: true,
   query: true,
   zustand: true,
@@ -208,6 +211,65 @@ describe("the module registry", () => {
       ])
     );
     expect(wanted.filter(relative => !existsSync(join(FIXTURES, relative)))).toEqual([]);
+  });
+});
+
+describe("Effect TypeScript detection", () => {
+  it("auto-enables on Effect 3 and 4 and honors the explicit override", () => {
+    const paths = workspace({
+      repo: {},
+      "repo/v2": { dependencies: { effect: "^2.0.0" } },
+      "repo/v3": { dependencies: { effect: "^3.0.0" } },
+      "repo/v4": { dependencies: { effect: "^4.0.0" } },
+    });
+    const rule = "@ashstack/effect-ts/no-empty-race";
+    expect(inDir(paths["repo/v3"]!, () => ruleIds(core()))).toContain(rule);
+    expect(inDir(paths["repo/v4"]!, () => ruleIds(reactNative()))).toContain(rule);
+    expect(inDir(paths["repo/v4"]!, () => ruleIds(core({ effectTs: false })))).not.toContain(rule);
+    expect(inDir(paths["repo/v2"]!, () => ruleIds(core()))).not.toContain(rule);
+    expect(inDir(paths.repo!, () => ruleIds(core()))).not.toContain(rule);
+    expect(inDir(paths.repo!, () => ruleIds(core({ effectTs: true })))).toContain(rule);
+  });
+});
+
+describe("the combined Effect preset", () => {
+  it("requires the upstream plugin only when requested", () => {
+    const paths = workspace({ repo: {} });
+    expect(() => inDir(paths.repo!, () => effectTs())).toThrow("Install a compatible @effect/tsgo");
+    expect(inDir(paths.repo!, () => core()).plugins).not.toContain("effecttsgo");
+  });
+
+  it("keeps the base's rules and combines the installed preset with ashStack's Effect rules", () => {
+    const paths = workspace({ repo: {} });
+    const peer = join(paths.repo!, "node_modules", "@effect", "tsgo");
+    const presets = join(peer, "oxlint-presets");
+    mkdirSync(presets, { recursive: true });
+    writeFileSync(
+      join(peer, "package.json"),
+      JSON.stringify({ exports: { "./oxlint-presets/*.json": "./oxlint-presets/*.json" } })
+    );
+    for (const preset of ["strict", "recommended"] as const) {
+      writeFileSync(
+        join(presets, `${preset}.json`),
+        JSON.stringify({
+          options: { typeAware: true },
+          plugins: ["effecttsgo"],
+          rules: { "effecttsgo/floating-effect": preset === "strict" ? "error" : "warn" },
+        })
+      );
+    }
+
+    const [strict, recommended] = inDir(
+      paths.repo!,
+      () => [effectTs(), effectTs({ base: react(), preset: "recommended" })] as const
+    );
+    expect(strict.options?.typeAware).toBe(true);
+    expect(strict.rules?.["effecttsgo/floating-effect"]).toBe("error");
+    expect(strict.rules?.["effecttsgo/missing-concurrency-option"]).toBe("error");
+    expect(strict.rules?.["@ashstack/effect-ts/no-empty-race"]).toBe("error");
+    expect(recommended.plugins).toEqual(expect.arrayContaining(["effecttsgo", "react"]));
+    expect(recommended.rules?.["effecttsgo/floating-effect"]).toBe("warn");
+    expect(recommended.rules?.["effecttsgo/missing-concurrency-option"]).toBeUndefined();
   });
 });
 

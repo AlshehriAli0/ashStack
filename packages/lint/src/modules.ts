@@ -1,4 +1,5 @@
 import coreModule from "./core/rules/core/index.js";
+import effectTsModule from "./core/rules/effect-ts/index.js";
 import zodModule from "./core/rules/zod/index.js";
 import gestureHandlerModule from "./react-native/rules/gesture-handler/index.js";
 import keyboardModule from "./react-native/rules/keyboard/index.js";
@@ -27,7 +28,7 @@ import zustandModule from "./react/rules/zustand/index.js";
  * loads the rule code itself from that path. Importing rules here as well
  * would put all 74 implementations in every consumer's config graph.
  */
-export const coreModules = [coreModule, zodModule];
+export const coreModules = [coreModule, effectTsModule, zodModule];
 
 export const reactModules = [
   reactWebModule,

@@ -12,8 +12,8 @@
 
 Two packages: [`@ashstack/lint`](packages/lint) and [`@ashstack/fmt`](packages/fmt). Install once per project instead of copying a lint config around and watching the copies drift.<!-- rule-counts -->
 
-- **116 rules** on plain TypeScript, **219** with React, **287** on React Native, 101 of them custom-built
-- library-specific rules ship only when you depend on that library: 16 self-detecting modules<!-- /rule-counts -->
+- **123 rules** on plain TypeScript, **226** with React, **294** on React Native, 108 of them custom-built
+- library-specific rules ship only when you depend on that library: 17 self-detecting modules<!-- /rule-counts -->
 - every rule is in [RULES.md](packages/lint/RULES.md), with options and examples, generated and CI-checked
 - your `rules` block always wins
 
@@ -75,6 +75,7 @@ One module per library: one rule namespace, one toggle. A module turns on when i
 
 | Module                      | Detected from                                                                            |
 | --------------------------- | ---------------------------------------------------------------------------------------- |
+| `@ashstack/effect-ts`       | `effect` 3 or later                                                                      |
 | `@ashstack/zod`             | `zod`                                                                                    |
 | `@ashstack/query`           | `@tanstack/react-query`                                                                  |
 | `@ashstack/zustand`         | `zustand`                                                                                |
@@ -114,7 +115,9 @@ Usual first cuts: `max-lines` (300), `max-lines-per-function` (120), `complexity
 
 Import bans are the exception: a `no-restricted-imports` entry in `rules` replaces every ban the entry ships. Add yours with `reactNative({ restrictedImports: { paths, patterns, allow } })`, which merges them in. `allow` lifts bans for some files. See [`packages/lint/README.md`](packages/lint/README.md#adding-your-own-import-bans).
 
-<!-- opt-in -->Off by default, since they need a team decision first: `@ashstack/react/prefer-design-system` and `@ashstack/react/components-tsx-only`.<!-- /opt-in -->
+<!-- opt-in -->Off by default, since they need a team decision first: `@ashstack/effect-ts/no-detached-fork`, `@ashstack/effect-ts/no-module-scope-run`, `@ashstack/react/prefer-design-system` and `@ashstack/react/components-tsx-only`.<!-- /opt-in -->
+
+[Effect TypeScript setup](packages/lint/README.md#effect-typescript) covers the standalone ashStack rules and the combined preset with first-party Effect diagnostics.
 
 ## Contributing
 

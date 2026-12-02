@@ -121,6 +121,8 @@ export interface BanGroup {
 }
 
 export type CoreOptions = {
+  /** Effect TypeScript rules — detected from Effect 3 or later. */
+  effectTs?: boolean;
   /** [`@ashstack/zod/` rules](https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/zod.md#ashstackzod) — detected from `zod` */
   zod?: boolean;
 };

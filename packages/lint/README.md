@@ -1,6 +1,6 @@
 # @ashstack/lint
 
-Strict shared [oxlint](https://oxc.rs) config: <!-- rule-counts -->116 rules on plain TypeScript, 219 with React, 287 on React Native, 101 of them custom-built<!-- /rule-counts -->. Three entries, each containing the one before it: `core()`, `react()`, `react-native()`.
+Strict shared [oxlint](https://oxc.rs) config: <!-- rule-counts -->123 rules on plain TypeScript, 226 with React, 294 on React Native, 108 of them custom-built<!-- /rule-counts -->. The base entries are `core()`, `react()` and `react-native()`. Effect projects can also use the combined `effectTs()` preset.
 
 Library-specific rules ship only when you depend on that library, so nothing fires about code you don't have.
 
@@ -77,7 +77,7 @@ diagnostic that the rest are gone.
 
 One module per library: one rule namespace, one toggle. A module turns on when its library is in your `package.json`, searched up to the repo root. `@ashstack/gesture-handler` also needs Gesture Handler 3 or later, read from `node_modules` or, before an install, from the declared range.
 
-`@ashstack/zod` · `@ashstack/query` · `@ashstack/zustand` · `@ashstack/i18n` · `@ashstack/stylex` · `@ashstack/unistyles` · `@ashstack/legend-list` · `@ashstack/legend-state` · `@ashstack/reanimated` · `@ashstack/turbo-image` · `@ashstack/skia` · `@ashstack/keyboard` · `@ashstack/gesture-handler` · `@ashstack/worklets`
+`@ashstack/effect-ts` · `@ashstack/zod` · `@ashstack/query` · `@ashstack/zustand` · `@ashstack/i18n` · `@ashstack/stylex` · `@ashstack/unistyles` · `@ashstack/legend-list` · `@ashstack/legend-state` · `@ashstack/reanimated` · `@ashstack/turbo-image` · `@ashstack/skia` · `@ashstack/keyboard` · `@ashstack/gesture-handler` · `@ashstack/worklets`
 
 Detection only sets the default. Turn any module on or off yourself, whatever your dependencies say:
 
@@ -86,6 +86,31 @@ reactNative({ unistyles: false, i18n: true });
 ```
 
 Import bans follow detection only; disable one by rule name.
+
+## Effect TypeScript
+
+`core()`, `react()` and `reactNative()` automatically enable the [ashStack Effect rules](rules/effect-ts.md) when they detect Effect 3 or later. Use `core({ effectTs: true })` to force the module on or `core({ effectTs: false })` to turn it off. These rules run with stock Oxlint.
+
+For the ashStack rules and the official type-aware Effect rules in one run, use `effectTs()` with `@effect/tsgo`. Install a matched set in the workspace where you run lint. These versions were verified together.
+
+```sh
+bun add -d --exact @effect/tsgo@0.74.1 oxlint@1.95.0 oxlint-tsgolint@7.0.2009
+```
+
+```ts
+import { effectTs } from "@ashstack/lint/effect-ts";
+import { defineConfig } from "oxlint";
+
+export default defineConfig({ extends: [effectTs()] });
+```
+
+```sh
+bun run effect-tsgo oxlint --type-aware .
+```
+
+The default uses the upstream strict preset and adds checks for explicit error mapping, concurrency, and Effect-native APIs. Use `effectTs({ preset: "recommended" })` to keep upstream severities. Pass `base: react()` or `base: reactNative()` to keep those rules in the same run. `no-detached-fork` and `no-module-scope-run` are opt-in and can be enabled through the project's `rules` block.
+
+Projects on older Oxlint versions can pair stock Oxlint with the standalone Effect diagnostics. See the [research notes](https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/effect-research.md) for commands, source references, and adoption guidance. [Upstream compatibility and presets](https://github.com/Effect-TS/tsgo/blob/main/docs/README.md).
 
 ## Adding your own import bans
 
@@ -112,7 +137,7 @@ same `files`; where two different globs match one file, the later one wins.
 
 ## Opt-in rules
 
-<!-- opt-in -->Off by default, since they need a team decision first: `@ashstack/react/prefer-design-system` and `@ashstack/react/components-tsx-only`.<!-- /opt-in -->
+<!-- opt-in -->Off by default, since they need a team decision first: `@ashstack/effect-ts/no-detached-fork`, `@ashstack/effect-ts/no-module-scope-run`, `@ashstack/react/prefer-design-system` and `@ashstack/react/components-tsx-only`.<!-- /opt-in -->
 
 ## Rule reference
 
