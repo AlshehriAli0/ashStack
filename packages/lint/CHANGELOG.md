@@ -1,5 +1,11 @@
 # @ashstack/lint
 
+## 0.15.0 (2026-12-02)
+
+### Features
+
+- add Effect TypeScript rules and preset ([`3ff5a05`](https://github.com/AlshehriAli0/ashStack/commit/3ff5a05))
+
 ## 0.14.0 (2026-11-26)
 
 ### Bug Fixes
