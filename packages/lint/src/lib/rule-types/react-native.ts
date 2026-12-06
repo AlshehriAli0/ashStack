@@ -42,16 +42,6 @@ export type ReactNativeRuleId =
   | "@ashstack/legend-list/typed-items-need-item-type"
   | "@ashstack/legend-list/no-scrollview-map"
   | "@ashstack/legend-list/no-unsupported-props"
-  | "@ashstack/legend-state/no-assignment"
-  | "@ashstack/legend-state/naming"
-  | "@ashstack/legend-state/no-nested-observable"
-  | "@ashstack/legend-state/no-react-mirror"
-  | "@ashstack/legend-state/no-untracked-get-in-jsx"
-  | "@ashstack/legend-state/no-peek-in-selector"
-  | "@ashstack/legend-state/no-object-selector"
-  | "@ashstack/legend-state/no-observable-in-component"
-  | "@ashstack/legend-state/no-untracked-collection-read"
-  | "@ashstack/legend-state/dispose-observe"
   | "@ashstack/reanimated/animated-reaction-safety"
   | "@ashstack/reanimated/animated-style-needs-animated-component"
   | "@ashstack/reanimated/animated-updater-purity"
@@ -356,86 +346,6 @@ declare module "oxlint" {
      * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-list.md#ashstacklegend-listno-unsupported-props
      */
     "@ashstack/legend-list/no-unsupported-props"?: RuleSetting;
-    /**
-     * Write an observable with `.set(...)` or `.assign({...})`. Assigning or incrementing it with an operator is a silent no-op.
-     *
-     * **Default: on**, when `@legendapp/state` is a dependency.
-     *
-     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-stateno-assignment
-     */
-    "@ashstack/legend-state/no-assignment"?: RuleSetting;
-    /**
-     * A variable initialized from `observable()` or `useObservable()` needs a trailing `$`. The other rules in this module key off that suffix.
-     *
-     * **Default: on**, when `@legendapp/state` is a dependency.
-     *
-     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-statenaming
-     */
-    "@ashstack/legend-state/naming"?: RuleSetting;
-    /**
-     * Never pass an observable to `observable()` or `useObservable()`. The wrapper is a second node, and reads and writes on it never reach the original.
-     *
-     * **Default: on**, when `@legendapp/state` is a dependency.
-     *
-     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-stateno-nested-observable
-     */
-    "@ashstack/legend-state/no-nested-observable"?: RuleSetting;
-    /**
-     * Seeding `useState` from an observable's `get()` or `peek()` gives the value two owners. Read it with `useValue(...)` where it renders.
-     *
-     * **Default: on**, when `@legendapp/state` is a dependency.
-     *
-     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-stateno-react-mirror
-     */
-    "@ashstack/legend-state/no-react-mirror"?: RuleSetting;
-    /**
-     * A `get()` placed directly in a JSX expression container is a plain read. The value renders once and never updates.
-     *
-     * **Default: on**, when `@legendapp/state` is a dependency.
-     *
-     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-stateno-untracked-get-in-jsx
-     */
-    "@ashstack/legend-state/no-untracked-get-in-jsx"?: RuleSetting;
-    /**
-     * `peek()` never subscribes, so a selector or tracking callback that uses it never re-runs. Call `get()` there and keep `peek()` for handlers.
-     *
-     * **Default: on**, when `@legendapp/state` is a dependency.
-     *
-     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-stateno-peek-in-selector
-     */
-    "@ashstack/legend-state/no-peek-in-selector"?: RuleSetting;
-    /**
-     * A `useValue` selector that builds a new object or array returns a fresh identity every run. The component then re-renders on every store change.
-     *
-     * **Default: on**, when `@legendapp/state` is a dependency.
-     *
-     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-stateno-object-selector
-     */
-    "@ashstack/legend-state/no-object-selector"?: RuleSetting;
-    /**
-     * Calling `observable()` inside a component or hook makes a new observable on every render. Use `useObservable()` or a module-level store instead.
-     *
-     * **Default: on**, when `@legendapp/state` is a dependency.
-     *
-     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-stateno-observable-in-component
-     */
-    "@ashstack/legend-state/no-observable-in-component"?: RuleSetting;
-    /**
-     * Disallow `has`, `entries`, `keys` or `values` called on an observable inside a tracking context. On an observable `Map` or `Set` they read the raw collection and subscribe to nothing, so the selector never re-runs.
-     *
-     * **Default: on**, when `@legendapp/state` is a dependency.
-     *
-     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-stateno-untracked-collection-read
-     */
-    "@ashstack/legend-state/no-untracked-collection-read"?: RuleSetting;
-    /**
-     * Disallow an `observe(...)` statement inside a component or hook that drops the dispose function it returns. Each run starts an observer nothing ever stops.
-     *
-     * **Default: on**, when `@legendapp/state` is a dependency.
-     *
-     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-statedispose-observe
-     */
-    "@ashstack/legend-state/dispose-observe"?: RuleSetting;
     /**
      * A `useAnimatedReaction` result callback loops forever if it writes a shared value the prepare callback reads. Guard `scheduleOnRN` there on the current result differing from the previous one.
      *

@@ -1536,4 +1536,86 @@ export const c = 3; // three
       },
     ],
   },
+  "no-unguarded-stateful-regexp": {
+    valid: [
+      {
+        name: "non-stateful regex literal",
+        code: `const RE = /[a-z]+/i;
+export const has = (s: string) => RE.test(s);
+`,
+      },
+      {
+        name: "stateful regex reset before nested branch",
+        code: `const RE = /[a-z]+/g;
+export const has = (s: string, ok: boolean) => {
+  RE.lastIndex = 0;
+  if (ok) return RE.test(s);
+  return false;
+};
+`,
+      },
+      {
+        name: "stateful regex reset in for-loop init",
+        code: `const RE = /[a-z]+/g;
+export const collect = (s: string) => {
+  const out: string[] = [];
+  for (RE.lastIndex = 0; RE.exec(s); ) out.push("hit");
+  return out;
+};
+`,
+      },
+      {
+        name: "stateful regex declared inside the same function",
+        code: `export const has = (s: string) => {
+  const re = /[a-z]+/g;
+  return re.test(s);
+};
+`,
+      },
+      {
+        name: "same-scope module-level call",
+        code: `const RE = /[a-z]+/g;
+export const ok = RE.test("a");
+`,
+      },
+    ],
+    invalid: [
+      {
+        name: "shared /g regex tested without lastIndex reset",
+        code: `const RE = /[a-z]+/g;
+export const has = (s: string) => RE.test(s);
+`,
+        errors: [{ message: "resumes from the previous call's `lastIndex`" }],
+      },
+      {
+        name: "non-dominating reset inside an if branch",
+        code: `const RE = /[a-z]+/g;
+export const has = (s: string, reset: boolean) => {
+  if (reset) RE.lastIndex = 0;
+  return RE.test(s);
+};
+`,
+        errors: [{ message: "resumes from the previous call's `lastIndex`" }],
+      },
+      {
+        name: "reset after the call does not guard it",
+        code: `const RE = /[a-z]+/g;
+export const has = (s: string) => {
+  const ok = RE.test(s);
+  RE.lastIndex = 0;
+  return ok;
+};
+`,
+        errors: [{ message: "resumes from the previous call's `lastIndex`" }],
+      },
+      {
+        name: "shared /y RegExp constructor with const flags",
+        code: `const FLAGS = "y";
+const RE = new RegExp("[a-z]+", FLAGS);
+export const match = (s: string) => RE.exec(s);
+`,
+        errors: [{ message: "resumes from the previous call's `lastIndex`" }],
+      },
+    ],
+  },
 });

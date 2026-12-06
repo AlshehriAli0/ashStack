@@ -4,7 +4,7 @@
 
 # `@ashstack/legend-state`
 
-_auto-enabled when `@legendapp/state` is a dependency._
+_auto-enabled by `react()` when `@legendapp/state` is a dependency._
 
 - [`no-assignment`](#ashstacklegend-stateno-assignment)
 - [`naming`](#ashstacklegend-statenaming)

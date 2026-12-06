@@ -10,9 +10,40 @@ export type CoreRuleId =
   | "@ashstack/core/no-comments"
   | "@ashstack/core/no-naming-convention"
   | "@ashstack/core/no-packed-condition"
+  | "@ashstack/core/no-unguarded-stateful-regexp"
   | "@ashstack/core/max-lines"
   | "@ashstack/core/max-complexity"
+  | "@ashstack/drizzle/enforce-delete-with-where"
+  | "@ashstack/drizzle/enforce-update-with-where"
+  | "@ashstack/drizzle/no-async-default-fn"
+  | "@ashstack/drizzle/no-chained-where"
+  | "@ashstack/drizzle/no-concurrent-transaction-queries"
+  | "@ashstack/drizzle/no-deprecated-kit-config"
+  | "@ashstack/drizzle/no-hardcoded-config-credentials"
+  | "@ashstack/drizzle/no-mismatched-migrator-import"
+  | "@ashstack/drizzle/no-mixed-relational-columns"
+  | "@ashstack/drizzle/no-outer-db-in-transaction"
+  | "@ashstack/drizzle/no-prepare-in-function"
+  | "@ashstack/drizzle/no-raw-row-lock"
+  | "@ashstack/drizzle/no-raw-sql-interpolation"
+  | "@ashstack/drizzle/no-unbounded-varchar"
+  | "@ashstack/drizzle/no-undefined-in-relational-where"
+  | "@ashstack/drizzle/no-unmapped-sql-aggregate"
+  | "@ashstack/drizzle/no-unsafe-rls-session-set"
+  | "@ashstack/drizzle/prefer-identity-over-serial"
+  | "@ashstack/drizzle/prefer-jsonb-over-json"
+  | "@ashstack/drizzle/prefer-table-config-array"
+  | "@ashstack/drizzle/require-distinct-on-order-by"
+  | "@ashstack/drizzle/require-explicit-on-delete"
+  | "@ashstack/drizzle/require-exported-schema"
+  | "@ashstack/drizzle/require-foreign-key-index"
+  | "@ashstack/drizzle/require-returning-on-destructured-mutation"
+  | "@ashstack/drizzle/require-timestamp-with-timezone"
+  | "@ashstack/drizzle/require-typed-custom-type"
+  | "@ashstack/drizzle/require-typed-jsonb"
+  | "@ashstack/drizzle/require-typed-sql"
   | "@ashstack/effect-ts/forward-fetch-signal"
+  | "@ashstack/effect-ts/http-api-empty-schema-last"
   | "@ashstack/effect-ts/no-async-effect-callback"
   | "@ashstack/effect-ts/no-default-abort-signal"
   | "@ashstack/effect-ts/no-detached-fork"
@@ -21,6 +52,7 @@ export type CoreRuleId =
   | "@ashstack/effect-ts/no-empty-retry-policy"
   | "@ashstack/effect-ts/no-module-scope-run"
   | "@ashstack/effect-ts/no-throw-in-effect"
+  | "@ashstack/effect-ts/require-max-body-size-on-raw-read"
   | "@ashstack/zod/prefer-enum";
 
 declare module "oxlint" {
@@ -52,6 +84,14 @@ declare module "oxlint" {
      */
     "@ashstack/core/no-packed-condition"?: RuleSetting<[number]>;
     /**
+     * Require resetting `lastIndex` before calling `.test()` or `.exec()` on a shared `/g` or `/y` RegExp so alternating calls cannot silently miss matches.
+     *
+     * **Default: on.**
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/core.md#ashstackcoreno-unguarded-stateful-regexp
+     */
+    "@ashstack/core/no-unguarded-stateful-regexp"?: RuleSetting;
+    /**
      * Cap the lines of code in one file. Blank lines, comments and the style tables `StyleSheet.create` and `stylex.create` build are not counted, so a colocated stylesheet costs the file nothing. Replaces the built-in `max-lines`, which counts all of them.
      *
      * **Default: on.**
@@ -68,6 +108,240 @@ declare module "oxlint" {
      */
     "@ashstack/core/max-complexity"?: RuleSetting<[number]>;
     /**
+     * Require a `.where()` clause on Drizzle `.delete()` calls so a table cannot be wiped by accident.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleenforce-delete-with-where
+     */
+    "@ashstack/drizzle/enforce-delete-with-where"?: RuleSetting<[{ drizzleObjectName?: string | Array<string> }]>;
+    /**
+     * Require a `.where()` clause on Drizzle `.update()` calls so every row in a table cannot be overwritten by accident.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleenforce-update-with-where
+     */
+    "@ashstack/drizzle/enforce-update-with-where"?: RuleSetting<[{ drizzleObjectName?: string | Array<string> }]>;
+    /**
+     * Disallow `async` functions passed to Drizzle column `.$defaultFn()`, `.$onUpdateFn()`, `.$default()`, or `.$onUpdate()`.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleno-async-default-fn
+     */
+    "@ashstack/drizzle/no-async-default-fn"?: RuleSetting;
+    /**
+     * Disallow chaining multiple `.where()` calls on the same Drizzle query (or reassigning `q = q.where(...)` in a loop), which silently overwrites earlier conditions.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleno-chained-where
+     */
+    "@ashstack/drizzle/no-chained-where"?: RuleSetting;
+    /**
+     * Disallow running concurrent queries on a single Drizzle transaction handle inside Promise.all/allSettled/race/any.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleno-concurrent-transaction-queries
+     */
+    "@ashstack/drizzle/no-concurrent-transaction-queries"?: RuleSetting<[{ wrappers?: Array<string> }]>;
+    /**
+     * Disallow removed `drizzle-kit` configuration properties (`strict`, legacy `driver`, and `dbCredentials.connectionString`) in `defineConfig()`.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleno-deprecated-kit-config
+     */
+    "@ashstack/drizzle/no-deprecated-kit-config"?: RuleSetting;
+    /**
+     * Disallow hardcoded database connection URLs or passwords in `drizzle-kit` `defineConfig({ dbCredentials })`.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleno-hardcoded-config-credentials
+     */
+    "@ashstack/drizzle/no-hardcoded-config-credentials"?: RuleSetting;
+    /**
+     * Disallow importing a Drizzle migrator (`drizzle-orm/<driver>/migrator`) for a different driver than the `drizzle-orm/<driver>` imported in the same file.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleno-mismatched-migrator-import
+     */
+    "@ashstack/drizzle/no-mismatched-migrator-import"?: RuleSetting;
+    /**
+     * Disallow mixing `true` and `false` values in Drizzle relational `columns` projections.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleno-mixed-relational-columns
+     */
+    "@ashstack/drizzle/no-mixed-relational-columns"?: RuleSetting;
+    /**
+     * Disallow using the outer database client inside a `.transaction(tx => ...)` callback; always use the transaction handle `tx`.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleno-outer-db-in-transaction
+     */
+    "@ashstack/drizzle/no-outer-db-in-transaction"?: RuleSetting;
+    /**
+     * Disallow preparing and executing Drizzle prepared statements per call inside a function, empty statement names, or duplicate `.prepare()` names in the same file.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleno-prepare-in-function
+     */
+    "@ashstack/drizzle/no-prepare-in-function"?: RuleSetting;
+    /**
+     * Disallow raw `FOR UPDATE` / `FOR SHARE` inside `sql` templates passed to Drizzle query builder clauses; use `.for('update')` instead.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleno-raw-row-lock
+     */
+    "@ashstack/drizzle/no-raw-row-lock"?: RuleSetting;
+    /**
+     * Disallow dynamic expressions inside `sql.raw()` and interpolated placeholders inside single-quoted SQL string literals.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleno-raw-sql-interpolation
+     */
+    "@ashstack/drizzle/no-raw-sql-interpolation"?: RuleSetting;
+    /**
+     * Disallow PostgreSQL `varchar()` without `{ length }`; use `text()` instead.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleno-unbounded-varchar
+     */
+    "@ashstack/drizzle/no-unbounded-varchar"?: RuleSetting;
+    /**
+     * Disallow explicit `undefined` values inside Drizzle 1.0 relational `where` filter objects (`db.query.*.findMany` / `findFirst`), which throw at runtime.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleno-undefined-in-relational-where
+     */
+    "@ashstack/drizzle/no-undefined-in-relational-where"?: RuleSetting;
+    /**
+     * Disallow `sql<number>` with `count()`, `sum()`, or `avg()` without `.mapWith(Number)` or an integer/float SQL cast, because PostgreSQL returns them as strings at runtime.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleno-unmapped-sql-aggregate
+     */
+    "@ashstack/drizzle/no-unmapped-sql-aggregate"?: RuleSetting;
+    /**
+     * Disallow session-level `SET` / `set_config(..., false)` (which leaks tenant/session state across pooled connections) and non-transactional `SET LOCAL` / `set_config(..., true)`.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleno-unsafe-rls-session-set
+     */
+    "@ashstack/drizzle/no-unsafe-rls-session-set"?: RuleSetting;
+    /**
+     * Disallow legacy PostgreSQL `serial`, `bigserial`, and `smallserial` columns in favor of identity columns (`.generatedAlwaysAsIdentity()`) or `uuid()`.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleprefer-identity-over-serial
+     */
+    "@ashstack/drizzle/prefer-identity-over-serial"?: RuleSetting;
+    /**
+     * Disallow PostgreSQL `json()` columns in favor of `jsonb()` for faster queries and GIN indexing.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleprefer-jsonb-over-json
+     */
+    "@ashstack/drizzle/prefer-jsonb-over-json"?: RuleSetting;
+    /**
+     * Require the 3rd-argument table config callback in Drizzle table definitions to return an array instead of the deprecated v0.x object form.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzleprefer-table-config-array
+     */
+    "@ashstack/drizzle/prefer-table-config-array"?: RuleSetting;
+    /**
+     * Require `.orderBy(...)` on `.selectDistinctOn([...])` queries to start with the `DISTINCT ON` columns, as required by PostgreSQL.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzlerequire-distinct-on-order-by
+     */
+    "@ashstack/drizzle/require-distinct-on-order-by"?: RuleSetting;
+    /**
+     * Require an explicit `onDelete` action in Drizzle `.references(() => table.col, { onDelete: ... })` foreign keys.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzlerequire-explicit-on-delete
+     */
+    "@ashstack/drizzle/require-explicit-on-delete"?: RuleSetting;
+    /**
+     * Require top-level Drizzle tables, enums, views, and schemas to be exported so `drizzle-kit` includes them in migrations.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzlerequire-exported-schema
+     */
+    "@ashstack/drizzle/require-exported-schema"?: RuleSetting;
+    /**
+     * Require foreign key columns (`.references(...)`) in PostgreSQL and SQLite tables to be covered by an index, `.unique()`, or primary key.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzlerequire-foreign-key-index
+     */
+    "@ashstack/drizzle/require-foreign-key-index"?: RuleSetting;
+    /**
+     * Require `.returning()` (or `.$returningId()`) when array-destructuring a Drizzle `.insert()`, `.update()`, or `.delete()` call.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzlerequire-returning-on-destructured-mutation
+     */
+    "@ashstack/drizzle/require-returning-on-destructured-mutation"?: RuleSetting<
+      [{ drizzleObjectName?: string | Array<string> }]
+    >;
+    /**
+     * Require `{ withTimezone: true }` on PostgreSQL `timestamp()` columns.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzlerequire-timestamp-with-timezone
+     */
+    "@ashstack/drizzle/require-timestamp-with-timezone"?: RuleSetting;
+    /**
+     * Require an explicit, concrete `data` type argument on Drizzle `customType<{ data: T }>({...})` definitions.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzlerequire-typed-custom-type
+     */
+    "@ashstack/drizzle/require-typed-custom-type"?: RuleSetting;
+    /**
+     * Require a concrete `.$type<T>()` annotation on Drizzle `jsonb()` / `json()` columns and disallow loose types (`unknown`, `any`, `object`, `Record<string, unknown>`).
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzlerequire-typed-jsonb
+     */
+    "@ashstack/drizzle/require-typed-jsonb"?: RuleSetting;
+    /**
+     * Require concrete type arguments (`sql<T>`) or `.mapWith(...)` on projected `sql` template expressions in `.select()`, `.returning()`, and relational `extras`.
+     *
+     * **Default: on**, when `drizzle-orm` 1 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzlerequire-typed-sql
+     */
+    "@ashstack/drizzle/require-typed-sql"?: RuleSetting;
+    /**
      * Forward an AbortSignal to a direct fetch of a literal URL inside Effect.promise or Effect.tryPromise.
      *
      * **Default: on**, when `effect` 3 or later is a dependency.
@@ -75,6 +349,14 @@ declare module "oxlint" {
      * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/effect-ts.md#ashstackeffect-tsforward-fetch-signal
      */
     "@ashstack/effect-ts/forward-fetch-signal"?: RuleSetting;
+    /**
+     * Require empty/void schemas (HttpApiSchema.Empty/NoContent/Created/Accepted, Schema.Void) to appear last in HttpApi and Schema.Union arrays.
+     *
+     * **Default: on**, when `effect` 3 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/effect-ts.md#ashstackeffect-tshttp-api-empty-schema-last
+     */
+    "@ashstack/effect-ts/http-api-empty-schema-last"?: RuleSetting;
     /**
      * Keep Effect.try, suspend, failSync, dieSync, generator bodies, and error mappers synchronous.
      *
@@ -139,6 +421,14 @@ declare module "oxlint" {
      * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/effect-ts.md#ashstackeffect-tsno-throw-in-effect
      */
     "@ashstack/effect-ts/no-throw-in-effect"?: RuleSetting;
+    /**
+     * Require HttpIncomingMessage.MaxBodySize when reading raw HttpServerRequest bodies or calling schemaBody* helpers.
+     *
+     * **Default: on**, when `effect` 3 or later is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/effect-ts.md#ashstackeffect-tsrequire-max-body-size-on-raw-read
+     */
+    "@ashstack/effect-ts/require-max-body-size-on-raw-read"?: RuleSetting;
     /**
      * Disallow `z.nativeEnum()` and any `z.union()` whose members are all `z.literal()` strings.
      *

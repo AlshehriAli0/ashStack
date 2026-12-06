@@ -84,7 +84,7 @@ const compilerOnlyRules = (reactCompiler: boolean): RuleMap =>
 
 /**
  * React Native / Expo entry — everything in react plus generic RN rules, with
- * per-library modules (unistyles, legendList, legendState, reanimated,
+ * per-library modules (unistyles, legendList, reanimated,
  * turboImage, skia, keyboard, gestureHandler, worklets) auto-detected from your dependencies. Your
  * `rules` block always overrides.
  *
@@ -94,6 +94,7 @@ const reactNative = ({ restrictedImports, ...options }: ReactNativeOptions = {})
   const composed = composeModules([...coreRegistry, ...reactRegistry, ...reactNativeRegistry], options, banGroups);
   const bans = restrictedImportsConfig(composed.restricted, restrictedImports);
 
+  // why: withhold `restrictedImports` from `react(options)` so `allow` overrides are built once against the full RN ban set
   return mergeConfigs(react(options), {
     jsPlugins: composed.jsPlugins,
     globals: { __DEV__: "readonly" },

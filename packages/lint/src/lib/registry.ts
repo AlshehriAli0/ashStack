@@ -12,8 +12,88 @@ export const coreRegistry: ModuleMeta[] = [
       "no-comments": {},
       "no-naming-convention": {},
       "no-packed-condition": {},
+      "no-unguarded-stateful-regexp": {},
       "max-lines": {},
       "max-complexity": {},
+    },
+  },
+  {
+    meta: { name: "@ashstack/drizzle" },
+    url: at("../core/rules/drizzle/index.js"),
+    option: "drizzle",
+    packages: ["drizzle-orm"],
+    minMajor: 1,
+    restrictedImports: {
+      paths: [
+        {
+          name: "drizzle-orm",
+          importNames: ["relations"],
+          message:
+            "Use `defineRelations` (or `defineRelationsPart`) from `drizzle-orm` instead of `relations`; Drizzle 1.0 removed Relational Queries v1.",
+        },
+        {
+          name: "drizzle-orm/relations",
+          importNames: ["relations"],
+          message:
+            "Use `defineRelations` (or `defineRelationsPart`) from `drizzle-orm` instead of `relations`; Drizzle 1.0 removed Relational Queries v1.",
+        },
+        {
+          name: "drizzle-orm/_relations",
+          message:
+            "Do not import from `drizzle-orm/_relations`; migrate legacy `relations()` definitions to `defineRelations` from `drizzle-orm` so Drizzle 1.0 `db.query` works.",
+        },
+        {
+          name: "drizzle-zod",
+          message:
+            "Import from `drizzle-orm/zod` instead of `drizzle-zod`; Drizzle 1.0 consolidated validator packages into `drizzle-orm`.",
+        },
+        {
+          name: "drizzle-valibot",
+          message:
+            "Import from `drizzle-orm/valibot` instead of `drizzle-valibot`; Drizzle 1.0 consolidated validator packages into `drizzle-orm`.",
+        },
+        {
+          name: "drizzle-typebox",
+          message:
+            "Import from `drizzle-orm/typebox` (or `drizzle-orm/typebox-legacy`) instead of `drizzle-typebox`; Drizzle 1.0 consolidated validator packages into `drizzle-orm`.",
+        },
+        {
+          name: "drizzle-arktype",
+          message:
+            "Import from `drizzle-orm/arktype` instead of `drizzle-arktype`; Drizzle 1.0 consolidated validator packages into `drizzle-orm`.",
+        },
+      ],
+    },
+    rules: {
+      "enforce-delete-with-where": {},
+      "enforce-update-with-where": {},
+      "no-async-default-fn": {},
+      "no-chained-where": {},
+      "no-concurrent-transaction-queries": {},
+      "no-deprecated-kit-config": {},
+      "no-hardcoded-config-credentials": {},
+      "no-mismatched-migrator-import": {},
+      "no-mixed-relational-columns": {},
+      "no-outer-db-in-transaction": {},
+      "no-prepare-in-function": {},
+      "no-raw-row-lock": {},
+      "no-raw-sql-interpolation": {},
+      "no-unbounded-varchar": {},
+      "no-undefined-in-relational-where": {},
+      "no-unmapped-sql-aggregate": {},
+      "no-unsafe-rls-session-set": {},
+      "prefer-identity-over-serial": {},
+      "prefer-jsonb-over-json": {},
+      "prefer-table-config-array": {},
+      "require-distinct-on-order-by": {},
+      "require-explicit-on-delete": {},
+      "require-exported-schema": {},
+      "require-foreign-key-index": {},
+      "require-returning-on-destructured-mutation": {},
+      "require-timestamp-with-timezone": {},
+      "require-typed-custom-type": {},
+      "require-typed-jsonb": {},
+      "require-typed-sql": {},
     },
   },
   {
@@ -24,6 +104,7 @@ export const coreRegistry: ModuleMeta[] = [
     minMajor: 3,
     rules: {
       "forward-fetch-signal": {},
+      "http-api-empty-schema-last": {},
       "no-async-effect-callback": {},
       "no-default-abort-signal": {},
       "no-detached-fork": { defaultOff: true },
@@ -32,6 +113,7 @@ export const coreRegistry: ModuleMeta[] = [
       "no-empty-retry-policy": {},
       "no-module-scope-run": { defaultOff: true },
       "no-throw-in-effect": {},
+      "require-max-body-size-on-raw-read": {},
     },
   },
   {
@@ -57,8 +139,12 @@ export const reactRegistry: ModuleMeta[] = [
       "components-tsx-only": { defaultOff: true },
       "no-use-no-memo": {},
       "no-context-provider": {},
+      "no-hooks-in-components": {},
+      "no-unguarded-random-uuid": {},
+      "one-component-per-file": {},
       "require-destructured-router": {},
       "require-effect-cleanup": {},
+      "require-labeled-alert": {},
     },
   },
   {
@@ -85,6 +171,39 @@ export const reactRegistry: ModuleMeta[] = [
     packages: ["zustand"],
     rules: {
       "require-selector": {},
+    },
+  },
+  {
+    meta: { name: "@ashstack/legend-state" },
+    url: at("../react/rules/legend-state/index.js"),
+    option: "legendState",
+    packages: ["@legendapp/state"],
+    restrictedImports: {
+      paths: [
+        {
+          name: "@legendapp/state/react",
+          importNames: ["use$", "useSelector"],
+          message: "Use `useValue` from `@legendapp/state/react`; `use$` and `useSelector` are deprecated.",
+        },
+        {
+          name: "@legendapp/state/react",
+          importNames: ["observer"],
+          message:
+            "Read the value with `useValue` instead of wrapping the component in `observer`; the React Compiler and `useValue` cover what it did. Inside `observer` a bare `.get()` tracks, and moved out of it the same line silently stops updating.",
+        },
+      ],
+    },
+    rules: {
+      "no-assignment": {},
+      naming: {},
+      "no-nested-observable": {},
+      "no-react-mirror": {},
+      "no-untracked-get-in-jsx": {},
+      "no-peek-in-selector": {},
+      "no-object-selector": {},
+      "no-observable-in-component": {},
+      "no-untracked-collection-read": {},
+      "dispose-observe": {},
     },
   },
   {
@@ -117,7 +236,9 @@ export const reactRegistry: ModuleMeta[] = [
     option: "tailwind",
     packages: ["tailwindcss"],
     rules: {
+      "no-opposing-dir-variant": {},
       "prefer-cn": {},
+      "prefer-dir-variant": {},
       "use-logical-classes": {},
     },
   },
@@ -259,39 +380,6 @@ export const reactNativeRegistry: ModuleMeta[] = [
       "typed-items-need-item-type": {},
       "no-scrollview-map": {},
       "no-unsupported-props": {},
-    },
-  },
-  {
-    meta: { name: "@ashstack/legend-state" },
-    url: at("../react-native/rules/legend-state/index.js"),
-    option: "legendState",
-    packages: ["@legendapp/state"],
-    restrictedImports: {
-      paths: [
-        {
-          name: "@legendapp/state/react",
-          importNames: ["use$", "useSelector"],
-          message: "Use `useValue` from `@legendapp/state/react`; `use$` and `useSelector` are deprecated.",
-        },
-        {
-          name: "@legendapp/state/react",
-          importNames: ["observer"],
-          message:
-            "Read the value with `useValue` instead of wrapping the component in `observer`; the React Compiler and `useValue` cover what it did. Inside `observer` a bare `.get()` tracks, and moved out of it the same line silently stops updating.",
-        },
-      ],
-    },
-    rules: {
-      "no-assignment": {},
-      naming: {},
-      "no-nested-observable": {},
-      "no-react-mirror": {},
-      "no-untracked-get-in-jsx": {},
-      "no-peek-in-selector": {},
-      "no-object-selector": {},
-      "no-observable-in-component": {},
-      "no-untracked-collection-read": {},
-      "dispose-observe": {},
     },
   },
   {

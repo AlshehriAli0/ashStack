@@ -132,4 +132,79 @@ moduleTests(effectTs, {
       },
     ],
   },
+  "http-api-empty-schema-last": {
+    valid: [
+      'import { Schema } from "effect"; import { HttpApiEndpoint, HttpApiSchema } from "effect/http-api"; HttpApiEndpoint.get("a", "/a", { success: [Schema.String, HttpApiSchema.NoContent, Schema.Void] });',
+      'import { Schema } from "effect"; Schema.Union([Schema.String, Schema.Void]);',
+      'import { Schema } from "effect"; import { HttpApiSchema } from "effect/http-api"; Schema.Union([HttpApiSchema.Empty(204).pipe(HttpApiSchema.asNoContent()), Schema.String]);',
+      'import { Schema } from "effect"; Schema.Union([Schema.Void.pipe(Schema.decodeTo(Schema.String)), Schema.Number]);',
+      "const Schema = { Union: (x: unknown[]) => x, Void: 1, String: 2 }; Schema.Union([Schema.Void, Schema.String]);",
+    ],
+    invalid: [
+      {
+        code: 'import { Schema } from "effect"; import { HttpApiEndpoint, HttpApiSchema } from "effect/http-api"; HttpApiEndpoint.get("a", "/a", { success: [HttpApiSchema.NoContent, Schema.String] });',
+        errors: 1,
+      },
+      {
+        code: 'import { Schema } from "effect"; Schema.Union([Schema.Void, Schema.String]);',
+        errors: 1,
+      },
+      {
+        code: 'import { Schema } from "effect"; Schema.Union(Schema.Void, Schema.String);',
+        errors: 1,
+      },
+      {
+        code: 'import { Union, Void, String as Str } from "effect/Schema"; Union([Void, Str]);',
+        errors: 1,
+      },
+      {
+        code: 'import { Schema } from "effect"; import { HttpApiSchema } from "effect/http-api"; const EMPTY = HttpApiSchema.NoContent; Schema.Union([EMPTY, Schema.String]);',
+        errors: 1,
+      },
+      {
+        code: 'import { Schema } from "effect"; import { HttpApiMiddleware, HttpApiSchema } from "effect/http-api"; HttpApiMiddleware.Service()("Auth", { error: [HttpApiSchema.Empty(401), Schema.String] });',
+        errors: 1,
+      },
+    ],
+  },
+  "require-max-body-size-on-raw-read": {
+    valid: [
+      'import { Effect } from "effect"; import { HttpIncomingMessage, HttpServerRequest } from "effect/http"; Effect.gen(function* () { const req = yield* HttpServerRequest.HttpServerRequest; return yield* req.json.pipe(Effect.provideService(HttpIncomingMessage.MaxBodySize, 1024)); });',
+      'import { Effect } from "effect"; import { HttpIncomingMessage, HttpServerRequest } from "effect/http"; Effect.gen(function* () { const req = yield* HttpServerRequest.HttpServerRequest; return yield* Effect.provideService(req.json, HttpIncomingMessage.MaxBodySize, 1024); });',
+      'import { Effect } from "effect"; import { HttpIncomingMessage, HttpServerRequest } from "effect/http"; HttpServerRequest.schemaBodyJson(MySchema).pipe(Effect.provideService(HttpIncomingMessage.MaxBodySize, 1024));',
+      'import { Effect } from "effect"; import { HttpServerRequest } from "effect/http"; Effect.gen(function* () { const req = yield* HttpServerRequest.HttpServerRequest; return req.json(); });',
+      'router.handle("evt", ({ request }) => request.text);',
+      "const obj = { json: 1 }; export const x = obj.json;",
+    ],
+    invalid: [
+      {
+        code: 'import { Effect } from "effect"; import { HttpServerRequest } from "effect/http"; Effect.gen(function* () { const req = yield* HttpServerRequest.HttpServerRequest; return yield* req.json; });',
+        errors: 1,
+      },
+      {
+        code: 'import { Effect } from "effect"; import { HttpIncomingMessage, HttpServerRequest } from "effect/http"; Effect.gen(function* () { const req = yield* HttpServerRequest.HttpServerRequest; return yield* other.pipe(Effect.provideService(HttpIncomingMessage.MaxBodySize, 1024), Effect.flatMap(() => req.json)); });',
+        errors: 1,
+      },
+      {
+        code: 'import { Effect } from "effect"; import { HttpServerRequest } from "effect/http"; Effect.gen(function* () { const req = yield* HttpServerRequest.HttpServerRequest; return yield* req.json.pipe(Effect.provideService(OtherTag, 1024)); });',
+        errors: 1,
+      },
+      {
+        code: 'import { HttpApiBuilder } from "effect/http-api"; HttpApiBuilder.group(api, "items", h => h.handle("create", ({ request }) => request.json));',
+        errors: 1,
+      },
+      {
+        code: 'import { HttpServerRequest } from "effect/http"; export const body = HttpServerRequest.schemaBodyJson(MySchema);',
+        errors: 1,
+      },
+      {
+        code: 'import { schemaBodyJson } from "@effect/platform/HttpServerRequest"; export const body = schemaBodyJson(MySchema);',
+        errors: 1,
+      },
+      {
+        code: 'import { Effect } from "effect"; import { HttpIncomingMessage, HttpServerRequest } from "effect/http"; Effect.gen(function* () { const req = yield* HttpServerRequest.HttpServerRequest; return yield* req.stream.pipe(Effect.provideService(HttpIncomingMessage.MaxBodySize, 1024)); });',
+        errors: 1,
+      },
+    ],
+  },
 });

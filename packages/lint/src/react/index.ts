@@ -1,7 +1,7 @@
 import core from "../core/index.js";
 import { EFFECT_RULES, effectPlugin } from "../lib/effect-plugin.js";
 import { mergeConfigs } from "../lib/merge.js";
-import { composeModules } from "../lib/module.js";
+import { composeModules, restrictedImportsConfig } from "../lib/module.js";
 import { coreRegistry, reactRegistry } from "../lib/registry.js";
 import { STYLEX_RULES, stylexPlugin } from "../lib/stylex-plugin.js";
 import type { OxlintConfig, ReactOptions, RuleMap } from "../lib/types.js";
@@ -138,9 +138,10 @@ const REACT_RULES: RuleMap = {
  *
  * @see [every rule `react()` sets](https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/entries/react.md#react)
  */
-const react = (options: ReactOptions = {}): OxlintConfig => {
+const react = ({ restrictedImports, ...options }: ReactOptions = {}): OxlintConfig => {
   const composed = composeModules([...coreRegistry, ...reactRegistry], options);
   const stylex = composed.rules["@ashstack/stylex/inline-props"] === "error";
+  const bans = restrictedImportsConfig(composed.restricted, restrictedImports);
 
   return mergeConfigs(core(options), {
     plugins: ["react", "jsx-a11y", "react-perf"],
@@ -149,6 +150,7 @@ const react = (options: ReactOptions = {}): OxlintConfig => {
       ...REACT_RULES,
       ...renderIdentityRules(options.reactCompiler ?? true),
       ...EFFECT_RULES,
+      ...bans.rules,
       ...composed.rules,
       ...(stylex ? STYLEX_RULES : {}),
       "@ashstack/core/max-lines": ["error", COMPONENT_MAX_LINES],
@@ -159,6 +161,7 @@ const react = (options: ReactOptions = {}): OxlintConfig => {
         files: FILE_BASED_ROUTER_FILES,
         rules: { "unicorn/filename-case": "off" },
       },
+      ...bans.overrides,
     ],
   });
 };

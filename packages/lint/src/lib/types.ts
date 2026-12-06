@@ -121,10 +121,18 @@ export interface BanGroup {
 }
 
 export type CoreOptions = {
+  /** [`@ashstack/drizzle/` rules](https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/drizzle.md#ashstackdrizzle) + legacy `relations` ban — detected from `drizzle-orm` 1 or later */
+  drizzle?: boolean;
   /** Effect TypeScript rules — detected from Effect 3 or later. */
   effectTs?: boolean;
   /** [`@ashstack/zod/` rules](https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/zod.md#ashstackzod) — detected from `zod` */
   zod?: boolean;
+  /**
+   * Your own import bans, added to the ones the enabled modules ship. A
+   * `no-restricted-imports` entry in your `rules` block replaces the shipped
+   * bans instead, so add bans here. `allow` lifts bans in some files only.
+   */
+  restrictedImports?: ConsumerRestrictedImports;
 };
 
 export type ReactOptions = CoreOptions & {
@@ -138,6 +146,8 @@ export type ReactOptions = CoreOptions & {
   query?: boolean;
   /** [`@ashstack/zustand/` rules](https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/zustand.md#ashstackzustand) — detected from `zustand` */
   zustand?: boolean;
+  /** [`@ashstack/legend-state/` rules](https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-state) + use$/useSelector ban — `@legendapp/state` */
+  legendState?: boolean;
   /** [`@ashstack/i18n/` rules](https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/i18n.md#ashstacki18n) — detected from i18next/lingui/react-intl/use-intl/next-intl/expo-localization */
   i18n?: boolean;
   /** [`@ashstack/stylex/` rules](https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/stylex.md#ashstackstylex) — detected from `@stylexjs/stylex` */
@@ -158,8 +168,6 @@ export type ReactNativeOptions = ReactOptions & {
   unistyles?: boolean;
   /** [`@ashstack/legend-list/` rules](https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-list.md#ashstacklegend-list) + FlatList/FlashList bans — `@legendapp/list` */
   legendList?: boolean;
-  /** [`@ashstack/legend-state/` rules](https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-state) + use$/useSelector ban — `@legendapp/state` */
-  legendState?: boolean;
   /** [`@ashstack/reanimated/` rules](https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/reanimated.md#ashstackreanimated) + Animated/runOnJS bans — `react-native-reanimated` */
   reanimated?: boolean;
   /** [`@ashstack/turbo-image/` rules](https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/turbo-image.md#ashstackturbo-image) — `react-native-turbo-image` */
@@ -172,12 +180,6 @@ export type ReactNativeOptions = ReactOptions & {
   gestureHandler?: boolean;
   /** [`@ashstack/worklets/` rules](https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/worklets.md#ashstackworklets) — `react-native-worklets` */
   worklets?: boolean;
-  /**
-   * Your own import bans, added to the ones the enabled modules ship. A
-   * `no-restricted-imports` entry in your `rules` block replaces the shipped
-   * bans instead, so add bans here. `allow` lifts bans in some files only.
-   */
-  restrictedImports?: ConsumerRestrictedImports;
 };
 
 /** The config object an entry returns: oxlint's own shape, so `defineConfig({ extends: [core()] })` typechecks. */

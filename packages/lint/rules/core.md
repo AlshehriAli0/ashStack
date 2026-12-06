@@ -9,6 +9,7 @@ _always on via `core()` and every entry above it._
 - [`no-comments`](#ashstackcoreno-comments)
 - [`no-naming-convention`](#ashstackcoreno-naming-convention)
 - [`no-packed-condition`](#ashstackcoreno-packed-condition)
+- [`no-unguarded-stateful-regexp`](#ashstackcoreno-unguarded-stateful-regexp)
 - [`max-lines`](#ashstackcoremax-lines)
 - [`max-complexity`](#ashstackcoremax-complexity)
 
@@ -141,6 +142,31 @@ export const pick = (a: boolean, b: boolean, count: number) => {
   if (a && b && count > 0) return count;
   while (a || b) return 0;
   return -1;
+};
+```
+
+## `@ashstack/core/no-unguarded-stateful-regexp`
+
+Require resetting `lastIndex` before calling `.test()` or `.exec()` on a shared `/g` or `/y` RegExp so alternating calls cannot silently miss matches.
+
+**Default: on.**
+
+**Fails**
+
+```tsx
+const TOKEN_RE = /[a-z]+/g;
+
+export const hasToken = (input: string) => TOKEN_RE.test(input);
+```
+
+**Passes**
+
+```tsx
+const TOKEN_RE = /[a-z]+/g;
+
+export const hasToken = (input: string) => {
+  TOKEN_RE.lastIndex = 0;
+  return TOKEN_RE.test(input);
 };
 ```
 

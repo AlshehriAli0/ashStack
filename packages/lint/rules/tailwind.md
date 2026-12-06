@@ -6,8 +6,38 @@
 
 _auto-enabled by `react()` when `tailwindcss` is a dependency._
 
+- [`no-opposing-dir-variant`](#ashstacktailwindno-opposing-dir-variant)
 - [`prefer-cn`](#ashstacktailwindprefer-cn)
+- [`prefer-dir-variant`](#ashstacktailwindprefer-dir-variant)
 - [`use-logical-classes`](#ashstacktailwinduse-logical-classes)
+
+## `@ashstack/tailwind/no-opposing-dir-variant`
+
+Disallow dead `rtl:` Tailwind variants on `dir='ltr'` elements and dead `ltr:` variants on `dir='rtl'` elements.
+
+**Default: on**, when `tailwindcss` is a dependency.
+
+**Options**
+
+```ts
+[{ components?: Array<string> }]
+```
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `components` | `Array<string>` | `[]` | Additional single-root component names that forward `dir` and `className` onto one DOM node. |
+
+**Fails**
+
+```tsx
+export const Code = () => <span dir="ltr" className="rtl:rotate-180" />;
+```
+
+**Passes**
+
+```tsx
+export const Code = () => <span dir="ltr" className="ltr:rotate-180" />;
+```
 
 ## `@ashstack/tailwind/prefer-cn`
 
@@ -44,6 +74,24 @@ export const Card = () => {
 };
 
 export const Static = () => <div className="flex items-center gap-2" />;
+```
+
+## `@ashstack/tailwind/prefer-dir-variant`
+
+Prefer Tailwind's `rtl:` and `ltr:` variants over arbitrary `[&:dir(rtl)]:` / `[&:dir(ltr)]:` selectors.
+
+**Default: on**, when `tailwindcss` is a dependency.
+
+**Fails**
+
+```tsx
+export const Icon = () => <span className="[&:dir(rtl)]:rotate-180" />;
+```
+
+**Passes**
+
+```tsx
+export const Icon = () => <span className="rtl:rotate-180" />;
 ```
 
 ## `@ashstack/tailwind/use-logical-classes`

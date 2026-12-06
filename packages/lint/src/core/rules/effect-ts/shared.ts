@@ -1,4 +1,4 @@
-import { bindingOf, propertyKeyName } from "../../../lib/ast.js";
+import { bindingOf, constInit, isShadowed, memberProp, propertyKeyName, unwrapExpr } from "../../../lib/ast.js";
 import type { AstNode, RuleContext } from "../../../lib/types.js";
 
 export type Call = Extract<AstNode, { type: "CallExpression" }>;
@@ -14,12 +14,8 @@ export const inlineFunction = (node: AstNode | null | undefined): node is Inline
   node?.type === "ArrowFunctionExpression" || node?.type === "FunctionExpression";
 
 export const memberName = (node: AstNode): string | undefined => {
-  if (node.type !== "MemberExpression") return undefined;
-  if (!node.computed && node.property.type === "Identifier") return node.property.name;
-  if (node.computed && node.property.type === "Literal" && typeof node.property.value === "string") {
-    return node.property.value;
-  }
-  return undefined;
+  const prop = memberProp(node);
+  return prop === "" ? undefined : prop;
 };
 
 const importedAs = (node: AstNode): string | undefined => {
@@ -39,12 +35,22 @@ const importPath = (context: RuleContext, node: AstNode): string | undefined => 
   return name === "*" ? declaration.source.value : name && `${declaration.source.value}/${name}`;
 };
 
-const modulePath = (context: RuleContext, node: AstNode): string | undefined => {
-  if (node.type !== "MemberExpression") return importPath(context, node);
-  const from = modulePath(context, node.object);
-  const name = memberName(node);
-  return from && name ? `${from}/${name}` : undefined;
+export const modulePath = (context: RuleContext, node: AstNode): string | undefined => {
+  const target = unwrapExpr(node);
+  if (!target) return undefined;
+  if (target.type !== "MemberExpression") return importPath(context, target);
+  const from = modulePath(context, target.object);
+  const name = memberProp(target);
+  return from && name !== "" ? `${from}/${name}` : undefined;
 };
+
+export const isPipeCall = (context: RuleContext, node: AstNode): boolean => {
+  const path = modulePath(context, node);
+  return path === "effect/pipe" || path === "effect/Function/pipe";
+};
+
+export const directConstInit = (context: RuleContext, node: AstNode): AstNode | undefined =>
+  node.type === "Identifier" ? constInit(bindingOf(context, node)) : undefined;
 
 /** Match package imports and aliases by their scope binding, including the root namespace form. */
 export const effectMember = (context: RuleContext, node: AstNode): string | undefined => {
@@ -53,17 +59,15 @@ export const effectMember = (context: RuleContext, node: AstNode): string | unde
   return path?.startsWith(prefix) ? path.slice(prefix.length) : undefined;
 };
 
-export const globalName = (context: RuleContext, node: AstNode): string | undefined => {
-  if (node.type !== "Identifier") return undefined;
-  return (bindingOf(context, node)?.defs.length ?? 0) === 0 ? node.name : undefined;
-};
+export const globalName = (context: RuleContext, node: AstNode): string | undefined =>
+  node.type === "Identifier" && !isShadowed(context, node) ? node.name : undefined;
 
 export const globalPath = (context: RuleContext, node: AstNode): string | undefined => {
   if (node.type !== "MemberExpression") return globalName(context, node);
 
   const object = globalPath(context, node.object);
-  const name = memberName(node);
-  if (!object || !name) return undefined;
+  const name = memberProp(node);
+  if (!object || name === "") return undefined;
   return object === "globalThis" ? name : `${object}.${name}`;
 };
 
@@ -89,8 +93,9 @@ export const effectBody = (context: RuleContext, call: Call): InlineFunction | u
 /** An inline option whose value cannot be overwritten by a later spread or computed key. */
 export const effectOption = (node: AstNode | undefined, name: string): AstNode | undefined => {
   if (node?.type !== "ObjectExpression") return undefined;
-  for (const property of [...node.properties].reverse()) {
-    if (property.type !== "Property" || property.computed) return undefined;
+  for (let i = node.properties.length - 1; i >= 0; i -= 1) {
+    const property = node.properties[i];
+    if (property?.type !== "Property" || property.computed) return undefined;
     if (propertyKeyName(property) === name) return property.value;
   }
   return undefined;

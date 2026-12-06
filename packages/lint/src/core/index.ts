@@ -1,4 +1,4 @@
-import { composeModules } from "../lib/module.js";
+import { composeModules, restrictedImportsConfig } from "../lib/module.js";
 import { coreRegistry } from "../lib/registry.js";
 import type { CoreOptions, OxlintConfig, RuleMap } from "../lib/types.js";
 
@@ -181,8 +181,9 @@ export const TEST_FILES = [
  *
  * @see [every rule `core()` sets](https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/entries/core.md#core)
  */
-const core = (options: CoreOptions = {}): OxlintConfig => {
+const core = ({ restrictedImports, ...options }: CoreOptions = {}): OxlintConfig => {
   const composed = composeModules(coreRegistry, options);
+  const bans = restrictedImportsConfig(composed.restricted, restrictedImports);
 
   return {
     plugins: ["eslint", "typescript", "import", "unicorn", "promise", "oxc"],
@@ -197,7 +198,7 @@ const core = (options: CoreOptions = {}): OxlintConfig => {
       restriction: "off",
       nursery: "off",
     },
-    rules: { ...BASE_RULES, ...composed.rules },
+    rules: { ...BASE_RULES, ...bans.rules, ...composed.rules },
     overrides: [
       {
         files: ["**/*.tsx"],
@@ -211,6 +212,9 @@ const core = (options: CoreOptions = {}): OxlintConfig => {
         files: TEST_FILES,
         rules: {
           "@ashstack/core/max-lines": "off",
+          ...(composed.rules["@ashstack/drizzle/require-exported-schema"]
+            ? { "@ashstack/drizzle/require-exported-schema": "off" }
+            : {}),
           "max-lines-per-function": "off",
           "typescript/await-thenable": "off",
           "typescript/no-non-null-assertion": "off",
@@ -219,6 +223,7 @@ const core = (options: CoreOptions = {}): OxlintConfig => {
           "typescript/unbound-method": "off",
         },
       },
+      ...bans.overrides,
     ],
   };
 };

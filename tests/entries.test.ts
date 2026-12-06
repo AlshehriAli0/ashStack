@@ -84,6 +84,7 @@ const FIXTURES = join(import.meta.dir, "..", "packages", "lint", "fixtures");
 /** Every module toggle on. `restrictedImports` is a value, not a toggle. */
 const ALL_ON: Required<Omit<ReactNativeOptions, "restrictedImports">> = {
   reactCompiler: true,
+  drizzle: true,
   effectTs: true,
   zod: true,
   query: true,
@@ -301,10 +302,35 @@ describe("entry layering", () => {
     expect(react().globals?.__DEV__).toBeUndefined();
   });
 
-  it("configures import bans only at the react-native entry", () => {
+  it("configures import bans on react when legendState or restrictedImports is active, and always on react-native", () => {
     expect(reactNative().rules?.["no-restricted-imports"]).toBeDefined();
     expect(react().rules?.["no-restricted-imports"]).toBeUndefined();
     expect(core().rules?.["no-restricted-imports"]).toBeUndefined();
+
+    const withLegend = react({ legendState: true });
+    expect(withLegend.rules?.["@ashstack/legend-state/naming"]).toBe("error");
+    expect(bansOf(withLegend).paths.some(p => p.name === "@legendapp/state/react")).toBe(true);
+    expect(react({ legendState: false }).rules?.["no-restricted-imports"]).toBeUndefined();
+
+    const withCustom = react({ restrictedImports: { paths: [{ name: "moment", message: "Use Intl." }] } });
+    expect(bansOf(withCustom).paths.some(p => p.name === "moment")).toBe(true);
+  });
+
+  it("auto-enables drizzle rules on drizzle-orm 1+ and skips 0.x", () => {
+    const paths = workspace({
+      repo: {},
+      "repo/v0": { dependencies: { "drizzle-orm": "^0.44.0" } },
+      "repo/v1": { dependencies: { "drizzle-orm": "1.0.0-rc.6" } },
+    });
+    const rule = "@ashstack/drizzle/enforce-delete-with-where";
+    expect(inDir(paths["repo/v1"]!, () => ruleIds(core()))).toContain(rule);
+    expect(inDir(paths["repo/v1"]!, () => ruleIds(react()))).toContain(
+      "@ashstack/drizzle/no-concurrent-transaction-queries"
+    );
+    expect(inDir(paths["repo/v1"]!, () => ruleIds(core({ drizzle: false })))).not.toContain(rule);
+    expect(inDir(paths["repo/v0"]!, () => ruleIds(core()))).not.toContain(rule);
+    expect(inDir(paths.repo!, () => ruleIds(core()))).not.toContain(rule);
+    expect(inDir(paths.repo!, () => ruleIds(core({ drizzle: true })))).toContain(rule);
   });
 
   it("ignores native build output only at the react-native entry", () => {

@@ -7,6 +7,7 @@
 _auto-enabled when Effect 3 or later is a dependency._
 
 - [`forward-fetch-signal`](#ashstackeffect-tsforward-fetch-signal)
+- [`http-api-empty-schema-last`](#ashstackeffect-tshttp-api-empty-schema-last)
 - [`no-async-effect-callback`](#ashstackeffect-tsno-async-effect-callback)
 - [`no-default-abort-signal`](#ashstackeffect-tsno-default-abort-signal)
 - [`no-detached-fork`](#ashstackeffect-tsno-detached-fork)
@@ -15,6 +16,7 @@ _auto-enabled when Effect 3 or later is a dependency._
 - [`no-empty-retry-policy`](#ashstackeffect-tsno-empty-retry-policy)
 - [`no-module-scope-run`](#ashstackeffect-tsno-module-scope-run)
 - [`no-throw-in-effect`](#ashstackeffect-tsno-throw-in-effect)
+- [`require-max-body-size-on-raw-read`](#ashstackeffect-tsrequire-max-body-size-on-raw-read)
 
 ## `@ashstack/effect-ts/forward-fetch-signal`
 
@@ -36,6 +38,34 @@ export const bad = Effect.tryPromise(() => fetch("/api"));
 import { Effect } from "effect";
 
 export const good = Effect.tryPromise(signal => fetch("/api", { signal }));
+```
+
+## `@ashstack/effect-ts/http-api-empty-schema-last`
+
+Require empty/void schemas (HttpApiSchema.Empty/NoContent/Created/Accepted, Schema.Void) to appear last in HttpApi and Schema.Union arrays.
+
+**Default: on**, when `effect` 3 or later is a dependency.
+
+**Fails**
+
+```tsx
+import { Schema } from "effect";
+import { HttpApiEndpoint, HttpApiSchema } from "effect/http-api";
+
+export const endpoint = HttpApiEndpoint.get("getItem", "/items/:id", {
+  success: [HttpApiSchema.NoContent, Schema.String],
+});
+```
+
+**Passes**
+
+```tsx
+import { Schema } from "effect";
+import { HttpApiEndpoint, HttpApiSchema } from "effect/http-api";
+
+export const endpoint = HttpApiEndpoint.get("getItem", "/items/:id", {
+  success: [Schema.String, HttpApiSchema.NoContent],
+});
 ```
 
 ## `@ashstack/effect-ts/no-async-effect-callback`
@@ -217,5 +247,35 @@ import { Effect } from "effect";
 export const good = Effect.gen(function* () {
   yield* job;
   return yield* Effect.fail(new RequestError());
+});
+```
+
+## `@ashstack/effect-ts/require-max-body-size-on-raw-read`
+
+Require HttpIncomingMessage.MaxBodySize when reading raw HttpServerRequest bodies or calling schemaBody* helpers.
+
+**Default: on**, when `effect` 3 or later is a dependency.
+
+**Fails**
+
+```tsx
+import { Effect } from "effect";
+import { HttpServerRequest } from "effect/http";
+
+export const readBody = Effect.gen(function* () {
+  const req = yield* HttpServerRequest.HttpServerRequest;
+  return yield* req.json;
+});
+```
+
+**Passes**
+
+```tsx
+import { Effect } from "effect";
+import { HttpIncomingMessage, HttpServerRequest } from "effect/http";
+
+export const readBody = Effect.gen(function* () {
+  const req = yield* HttpServerRequest.HttpServerRequest;
+  return yield* req.json.pipe(Effect.provideService(HttpIncomingMessage.MaxBodySize, 1024));
 });
 ```

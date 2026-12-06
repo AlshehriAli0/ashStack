@@ -10,7 +10,7 @@ Turn any rule off by id in your own `rules` block: `"@ashstack/unistyles/no-marg
 
 Each entry lists the oxlint plugins it turns on, below. You never need to add them: your own `plugins` array is added to the entry's set, not swapped for it. A bare oxlint install runs `eslint`, `typescript`, `unicorn`, `oxc`; `import`, `promise`, `react`, `jsx-a11y`, `react-perf` come from here.
 
-Counting what each entry sets with every module on: **123** rules for plain TypeScript, **226** with React, **294** on React Native, 108 of them written for this package. oxlint's own `correctness` category runs alongside these.
+Counting what each entry sets with every module on: **156** rules for plain TypeScript, **275** with React, **332** on React Native, 146 of them written for this package. oxlint's own `correctness` category runs alongside these.
 
 ## Entry settings
 
@@ -26,21 +26,22 @@ Match the diagnostic prefix, or use the activation column when configuring a lib
 
 | Diagnostic prefix / page | Added by | Rules | Activation / read when |
 | --- | --- | --- | --- |
-| [`@ashstack/core`](rules/core.md) | `core()` | 5 | always on via `core()` and every entry above it |
-| [`@ashstack/effect-ts`](rules/effect-ts.md) | `core()` | 9 | auto-enabled when Effect 3 or later is a dependency |
+| [`@ashstack/core`](rules/core.md) | `core()` | 6 | always on via `core()` and every entry above it |
+| [`@ashstack/drizzle`](rules/drizzle.md) | `core()` | 29 | auto-enabled when `drizzle-orm` 1 or later is a dependency |
+| [`@ashstack/effect-ts`](rules/effect-ts.md) | `core()` | 11 | auto-enabled when Effect 3 or later is a dependency |
 | [`@ashstack/zod`](rules/zod.md) | `core()` | 1 | auto-enabled when `zod` is a dependency |
-| [`@ashstack/react`](rules/react.md) | `react()` | 9 | always on via `react()` and every entry above it |
+| [`@ashstack/react`](rules/react.md) | `react()` | 13 | always on via `react()` and every entry above it |
 | [`@ashstack/query`](rules/query.md) | `react()` | 9 | auto-enabled by `react()` when `@tanstack/react-query` is a dependency |
 | [`@ashstack/zustand`](rules/zustand.md) | `react()` | 1 | auto-enabled by `react()` when `zustand` is a dependency |
+| [`@ashstack/legend-state`](rules/legend-state.md) | `react()` | 10 | auto-enabled by `react()` when `@legendapp/state` is a dependency |
 | [`@ashstack/i18n`](rules/i18n.md) | `react()` | 3 | auto-enabled by `react()` when an i18n library (i18next, lingui, react-intl, use-intl, next-intl, expo-localization) is a dependency |
 | [`@ashstack/stylex`](rules/stylex.md) | `react()` | 5 | auto-enabled by `react()` when `@stylexjs/stylex` is a dependency |
-| [`@ashstack/tailwind`](rules/tailwind.md) | `react()` | 2 | auto-enabled by `react()` when `tailwindcss` is a dependency |
+| [`@ashstack/tailwind`](rules/tailwind.md) | `react()` | 4 | auto-enabled by `react()` when `tailwindcss` is a dependency |
 | [`@ashstack/tanstack-router`](rules/tanstack-router.md) | `react()` | 2 | auto-enabled by `react()` when `@tanstack/react-router` is a dependency |
 | [`@ashstack/effects`](rules/effects.md) | `react()` | 9 | always on via `react()` and every entry above it, from [eslint-plugin-react-you-might-not-need-an-effect](https://github.com/NickvanDyke/eslint-plugin-react-you-might-not-need-an-effect) (MIT) |
 | [`@ashstack/react-native`](rules/react-native.md) | `react-native()` | 12 | always on via `reactNative()` |
 | [`@ashstack/unistyles`](rules/unistyles.md) | `react-native()` | 14 | auto-enabled when `react-native-unistyles` is a dependency |
 | [`@ashstack/legend-list`](rules/legend-list.md) | `react-native()` | 9 | auto-enabled when `@legendapp/list` is a dependency |
-| [`@ashstack/legend-state`](rules/legend-state.md) | `react-native()` | 10 | auto-enabled when `@legendapp/state` is a dependency |
 | [`@ashstack/reanimated`](rules/reanimated.md) | `react-native()` | 13 | auto-enabled when `react-native-reanimated` is a dependency |
 | [`@ashstack/turbo-image`](rules/turbo-image.md) | `react-native()` | 2 | auto-enabled when `react-native-turbo-image` is a dependency |
 | [`@ashstack/skia`](rules/skia.md) | `react-native()` | 1 | auto-enabled when `@shopify/react-native-skia` is a dependency |

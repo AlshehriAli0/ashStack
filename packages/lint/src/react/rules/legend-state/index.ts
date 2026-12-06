@@ -15,7 +15,7 @@ export default defineModule({
   url: import.meta.url,
   packages: ["@legendapp/state"],
   option: "legendState",
-  docsWhen: "auto-enabled when `@legendapp/state` is a dependency",
+  docsWhen: "auto-enabled by `react()` when `@legendapp/state` is a dependency",
   rules: {
     "no-assignment": noAssignment,
     naming: naming,

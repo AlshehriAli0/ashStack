@@ -14,8 +14,12 @@ export type ReactRuleId =
   | "@ashstack/react/components-tsx-only"
   | "@ashstack/react/no-use-no-memo"
   | "@ashstack/react/no-context-provider"
+  | "@ashstack/react/no-hooks-in-components"
+  | "@ashstack/react/no-unguarded-random-uuid"
+  | "@ashstack/react/one-component-per-file"
   | "@ashstack/react/require-destructured-router"
   | "@ashstack/react/require-effect-cleanup"
+  | "@ashstack/react/require-labeled-alert"
   | "@ashstack/query/no-inline-keys"
   | "@ashstack/query/no-deprecated-filters"
   | "@ashstack/query/require-destructured-hooks"
@@ -26,6 +30,16 @@ export type ReactRuleId =
   | "@ashstack/query/optimistic-update-complete"
   | "@ashstack/query/forward-signal"
   | "@ashstack/zustand/require-selector"
+  | "@ashstack/legend-state/no-assignment"
+  | "@ashstack/legend-state/naming"
+  | "@ashstack/legend-state/no-nested-observable"
+  | "@ashstack/legend-state/no-react-mirror"
+  | "@ashstack/legend-state/no-untracked-get-in-jsx"
+  | "@ashstack/legend-state/no-peek-in-selector"
+  | "@ashstack/legend-state/no-object-selector"
+  | "@ashstack/legend-state/no-observable-in-component"
+  | "@ashstack/legend-state/no-untracked-collection-read"
+  | "@ashstack/legend-state/dispose-observe"
   | "@ashstack/i18n/no-bare-text"
   | "@ashstack/i18n/no-bare-attrs"
   | "@ashstack/i18n/no-bare-toast"
@@ -34,7 +48,9 @@ export type ReactRuleId =
   | "@ashstack/stylex/no-duplicate-styles"
   | "@ashstack/stylex/require-tokens"
   | "@ashstack/stylex/spread-props"
+  | "@ashstack/tailwind/no-opposing-dir-variant"
   | "@ashstack/tailwind/prefer-cn"
+  | "@ashstack/tailwind/prefer-dir-variant"
   | "@ashstack/tailwind/use-logical-classes"
   | "@ashstack/tanstack-router/require-selector"
   | "@ashstack/tanstack-router/no-search-casts"
@@ -119,6 +135,30 @@ declare module "oxlint" {
      */
     "@ashstack/react/no-context-provider"?: RuleSetting;
     /**
+     * Disallow defining custom React hooks (`use*`) inside `.tsx` component files. Move hooks to a dedicated `.ts` hook module.
+     *
+     * **Default: on.**
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/react.md#ashstackreactno-hooks-in-components
+     */
+    "@ashstack/react/no-hooks-in-components"?: RuleSetting;
+    /**
+     * Disallow unguarded `crypto.randomUUID()` calls in browser-facing React code where non-SecureContext origins omit it.
+     *
+     * **Default: on.**
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/react.md#ashstackreactno-unguarded-random-uuid
+     */
+    "@ashstack/react/no-unguarded-random-uuid"?: RuleSetting;
+    /**
+     * Keep one React component per `.tsx` file, except compound components (shared React context families, exported namespace objects, or files inside `primitivesDir`).
+     *
+     * **Default: on.**
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/react.md#ashstackreactone-component-per-file
+     */
+    "@ashstack/react/one-component-per-file"?: RuleSetting<[{ primitivesDir?: string }]>;
+    /**
      * Require destructuring the result of `useRouter` and `useNavigation` at the call site. A method called on the whole object makes the React Compiler cache on that object instead of on the function.
      *
      * **Default: on.**
@@ -134,6 +174,14 @@ declare module "oxlint" {
      * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/react.md#ashstackreactrequire-effect-cleanup
      */
     "@ashstack/react/require-effect-cleanup"?: RuleSetting;
+    /**
+     * Require an accessible name (`aria-label` or `aria-labelledby`) on compound or repeated `role='alert'` elements so assistive technology can distinguish concurrent alerts.
+     *
+     * **Default: on.**
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/react.md#ashstackreactrequire-labeled-alert
+     */
+    "@ashstack/react/require-labeled-alert"?: RuleSetting;
     /**
      * Disallow a query key written as an array literal at the call site instead of coming from a keys factory.
      *
@@ -215,6 +263,86 @@ declare module "oxlint" {
      */
     "@ashstack/zustand/require-selector"?: RuleSetting;
     /**
+     * Write an observable with `.set(...)` or `.assign({...})`. Assigning or incrementing it with an operator is a silent no-op.
+     *
+     * **Default: on**, when `@legendapp/state` is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-stateno-assignment
+     */
+    "@ashstack/legend-state/no-assignment"?: RuleSetting;
+    /**
+     * A variable initialized from `observable()` or `useObservable()` needs a trailing `$`. The other rules in this module key off that suffix.
+     *
+     * **Default: on**, when `@legendapp/state` is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-statenaming
+     */
+    "@ashstack/legend-state/naming"?: RuleSetting;
+    /**
+     * Never pass an observable to `observable()` or `useObservable()`. The wrapper is a second node, and reads and writes on it never reach the original.
+     *
+     * **Default: on**, when `@legendapp/state` is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-stateno-nested-observable
+     */
+    "@ashstack/legend-state/no-nested-observable"?: RuleSetting;
+    /**
+     * Seeding `useState` from an observable's `get()` or `peek()` gives the value two owners. Read it with `useValue(...)` where it renders.
+     *
+     * **Default: on**, when `@legendapp/state` is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-stateno-react-mirror
+     */
+    "@ashstack/legend-state/no-react-mirror"?: RuleSetting;
+    /**
+     * A `get()` placed directly in a JSX expression container is a plain read. The value renders once and never updates.
+     *
+     * **Default: on**, when `@legendapp/state` is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-stateno-untracked-get-in-jsx
+     */
+    "@ashstack/legend-state/no-untracked-get-in-jsx"?: RuleSetting;
+    /**
+     * `peek()` never subscribes, so a selector or tracking callback that uses it never re-runs. Call `get()` there and keep `peek()` for handlers.
+     *
+     * **Default: on**, when `@legendapp/state` is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-stateno-peek-in-selector
+     */
+    "@ashstack/legend-state/no-peek-in-selector"?: RuleSetting;
+    /**
+     * A `useValue` selector that builds a new object or array returns a fresh identity every run. The component then re-renders on every store change.
+     *
+     * **Default: on**, when `@legendapp/state` is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-stateno-object-selector
+     */
+    "@ashstack/legend-state/no-object-selector"?: RuleSetting;
+    /**
+     * Calling `observable()` inside a component or hook makes a new observable on every render. Use `useObservable()` or a module-level store instead.
+     *
+     * **Default: on**, when `@legendapp/state` is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-stateno-observable-in-component
+     */
+    "@ashstack/legend-state/no-observable-in-component"?: RuleSetting;
+    /**
+     * Disallow `has`, `entries`, `keys` or `values` called on an observable inside a tracking context. On an observable `Map` or `Set` they read the raw collection and subscribe to nothing, so the selector never re-runs.
+     *
+     * **Default: on**, when `@legendapp/state` is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-stateno-untracked-collection-read
+     */
+    "@ashstack/legend-state/no-untracked-collection-read"?: RuleSetting;
+    /**
+     * Disallow an `observe(...)` statement inside a component or hook that drops the dispose function it returns. Each run starts an observer nothing ever stops.
+     *
+     * **Default: on**, when `@legendapp/state` is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/legend-state.md#ashstacklegend-statedispose-observe
+     */
+    "@ashstack/legend-state/dispose-observe"?: RuleSetting;
+    /**
      * Disallow a JSX element that carries no attributes and whose single child is plain literal text.
      *
      * **Default: on**, when `i18next`, `react-i18next`, `@lingui/core`, `react-intl`, `use-intl`, `next-intl` or `expo-localization` is a dependency.
@@ -281,6 +409,14 @@ declare module "oxlint" {
      */
     "@ashstack/stylex/spread-props"?: RuleSetting<[{ dir?: string; alias?: string }]>;
     /**
+     * Disallow dead `rtl:` Tailwind variants on `dir='ltr'` elements and dead `ltr:` variants on `dir='rtl'` elements.
+     *
+     * **Default: on**, when `tailwindcss` is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/tailwind.md#ashstacktailwindno-opposing-dir-variant
+     */
+    "@ashstack/tailwind/no-opposing-dir-variant"?: RuleSetting<[{ components?: Array<string> }]>;
+    /**
      * Require a dynamic class value to go through `cn(...)` before it reaches a `class`, `className` or `*ClassName` prop. Reports both where the value reaches the prop and where a variable named after classes is declared.
      *
      * **Default: on**, when `tailwindcss` is a dependency.
@@ -288,6 +424,14 @@ declare module "oxlint" {
      * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/tailwind.md#ashstacktailwindprefer-cn
      */
     "@ashstack/tailwind/prefer-cn"?: RuleSetting;
+    /**
+     * Prefer Tailwind's `rtl:` and `ltr:` variants over arbitrary `[&:dir(rtl)]:` / `[&:dir(ltr)]:` selectors.
+     *
+     * **Default: on**, when `tailwindcss` is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/tailwind.md#ashstacktailwindprefer-dir-variant
+     */
+    "@ashstack/tailwind/prefer-dir-variant"?: RuleSetting;
     /**
      * Require a logical Tailwind utility over its physical left/right twin, so a right-to-left layout mirrors. Reads class props and bindings named after classes, through variant prefixes and the `!` and `-` modifiers.
      *

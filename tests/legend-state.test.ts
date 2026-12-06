@@ -1,4 +1,4 @@
-import legendState from "../packages/lint/dist/react-native/rules/legend-state/index.js";
+import legendState from "../packages/lint/dist/react/rules/legend-state/index.js";
 import { banTests, moduleTests } from "./harness.js";
 
 moduleTests(legendState, {

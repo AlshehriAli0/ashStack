@@ -289,4 +289,74 @@ export const rowClasses = active ? "text-left" : "text-center";
       },
     ],
   },
+
+  "prefer-dir-variant": {
+    valid: [
+      { name: "uses rtl: variant", code: `export const Icon = () => <span className="rtl:rotate-180" />;` },
+      {
+        name: "descendant :dir(rtl) selector",
+        code: `export const Icon = () => <span className="[&_span:dir(rtl)]:rotate-180" />;`,
+      },
+    ],
+    invalid: [
+      {
+        name: "arbitrary [&:dir(rtl)]: selector",
+        code: `export const Icon = () => <span className="[&:dir(rtl)]:rotate-180" />;`,
+        errors: [{ message: "Use the `rtl:` Tailwind variant" }],
+      },
+      {
+        name: "arbitrary [&:where(:dir(ltr))]: selector in template literal",
+        code: `export const Icon = ({ x }) => <span className={\`[&:where(:dir(ltr))]:translate-x-1 \${x}\`} />;`,
+        errors: [{ message: "Use the `ltr:` Tailwind variant" }],
+      },
+    ],
+  },
+
+  "no-opposing-dir-variant": {
+    valid: [
+      {
+        name: "matching ltr: on dir='ltr'",
+        code: `export const Code = () => <span dir="ltr" className="ltr:rotate-180" />;`,
+      },
+      {
+        name: "descendant selector rtl: on dir='ltr'",
+        code: `export const Box = () => <div dir="ltr" className="*:rtl:rotate-180 [&_span]:rtl:rotate-180" />;`,
+      },
+      {
+        name: "spread after dir resets static direction",
+        code: `export const Box = props => <div dir="ltr" {...props} className="rtl:rotate-180" />;`,
+      },
+      {
+        name: "dir='auto' is not static ltr/rtl",
+        code: `export const Box = () => <div dir="auto" className="rtl:rotate-180" />;`,
+      },
+      {
+        name: "custom component not in components option",
+        code: `export const Box = () => <Card dir="ltr" className="rtl:rotate-180" />;`,
+      },
+    ],
+    invalid: [
+      {
+        name: "dead rtl: on dir='ltr'",
+        code: `export const Code = () => <span dir="ltr" className="hover:rtl:rotate-180" />;`,
+        errors: [{ message: 'Dead `rtl:` variant `hover:rtl:rotate-180` on element with static `dir="ltr"`' }],
+      },
+      {
+        name: "dead ltr: on dir='rtl' inside cn()",
+        code: `export const Box = () => <div dir="rtl" className={cn("p-2", "ltr:rotate-180")} />;`,
+        errors: [{ message: 'Dead `ltr:` variant `ltr:rotate-180` on element with static `dir="rtl"`' }],
+      },
+      {
+        name: "const-aliased cn() className",
+        code: `const cls = cn("p-2", "rtl:rotate-180"); export const Box = () => <div dir="ltr" className={cls} />;`,
+        errors: [{ message: 'Dead `rtl:` variant `rtl:rotate-180` on element with static `dir="ltr"`' }],
+      },
+      {
+        name: "configured single-root custom component",
+        options: { components: ["Input"] },
+        code: `export const Field = () => <Input dir="ltr" className="rtl:rotate-180" />;`,
+        errors: [{ message: 'Dead `rtl:` variant `rtl:rotate-180` on element with static `dir="ltr"`' }],
+      },
+    ],
+  },
 });

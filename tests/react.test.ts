@@ -1584,4 +1584,209 @@ export const useStore = store => {
       },
     ],
   },
+  "require-labeled-alert": {
+    valid: [
+      {
+        name: "simple single-text alert",
+        code: `export const Msg = () => <div role="alert">Saved failed</div>;`,
+      },
+      {
+        name: "single-sentence alert with inline interpolation",
+        code: `export const Msg = ({ message }) => <div role="alert">Error: {message}</div>;`,
+      },
+      {
+        name: "alert with spread attributes",
+        code: `export const Msg = props => <div role="alert" {...props}><span /><button type="button" /></div>;`,
+      },
+      {
+        name: "compound alert with aria-label",
+        code: `export const Msg = ({ onClose }) => (
+  <div role="alert" aria-label="Save error">
+    <span>Failed</span>
+    <button type="button" onClick={onClose}>Close</button>
+  </div>
+);`,
+      },
+      {
+        name: "repeated alert with aria-labelledby",
+        code: `export const List = ({ items }) => items.map(item => (
+  <div key={item.id} role="alert" aria-labelledby={item.id}>{item.text}</div>
+));`,
+      },
+    ],
+    invalid: [
+      {
+        name: "compound alert with button and no label",
+        code: `export const Msg = ({ onClose }) => (
+  <div role="alert">
+    <span>Failed</span>
+    <button type="button" onClick={onClose}>Close</button>
+  </div>
+);`,
+        errors: [{ message: 'Compound `<div role="alert">` needs an accessible name' }],
+      },
+      {
+        name: "compound alert with multiple element children and whitespace-only label",
+        code: `export const Msg = () => (
+  <div role="alert" aria-label="   ">
+    <h3>Error</h3>
+    <p>Try again</p>
+  </div>
+);`,
+        errors: [{ message: 'Compound `<div role="alert">` needs an accessible name' }],
+      },
+      {
+        name: "repeated alert in map without key",
+        code: `export const List = ({ items }) => items.map(item => (
+  <div role="alert">{item.text}</div>
+));`,
+        errors: [{ message: 'Repeated `role="alert"` element needs an accessible name' }],
+      },
+    ],
+  },
+  "no-unguarded-random-uuid": {
+    valid: [
+      {
+        name: "guarded with typeof check",
+        code: `export const id = () =>
+  typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : "fallback";`,
+      },
+      {
+        name: "early-return exit guard",
+        code: `export const id = () => {
+  if (typeof crypto.randomUUID !== "function") return "fallback";
+  return crypto.randomUUID();
+};`,
+      },
+      {
+        name: "shadowed node:crypto import",
+        code: `import crypto from "node:crypto";
+export const id = () => crypto.randomUUID();`,
+      },
+      {
+        name: "guarded with try/catch",
+        code: `export const id = () => { try { return crypto.randomUUID(); } catch { return "fallback"; } };`,
+      },
+      {
+        name: "optional chaining call",
+        code: `export const id = () => crypto.randomUUID?.() ?? "fallback";`,
+      },
+    ],
+    invalid: [
+      {
+        name: "unguarded global crypto.randomUUID()",
+        code: `export const id = () => crypto.randomUUID();`,
+        errors: [{ message: "Direct `crypto.randomUUID()` throws" }],
+      },
+      {
+        name: "unguarded globalThis.crypto.randomUUID()",
+        code: `export const id = () => globalThis.crypto.randomUUID();`,
+        errors: [{ message: "Direct `crypto.randomUUID()` throws" }],
+      },
+      {
+        name: "try/catch crossing a function boundary does not guard",
+        code: `export const make = () => { try { return () => crypto.randomUUID(); } catch { return null; } };`,
+        errors: [{ message: "Direct `crypto.randomUUID()` throws" }],
+      },
+      {
+        name: "cyclic const condition does not stack overflow",
+        code: `const ok = !ok; export const id = () => (ok ? crypto.randomUUID() : "");`,
+        errors: [{ message: "Direct `crypto.randomUUID()` throws" }],
+      },
+    ],
+  },
+  "one-component-per-file": {
+    valid: [
+      {
+        name: "single component in file",
+        filename: "card.tsx",
+        code: `export const Card = () => <div />;`,
+      },
+      {
+        name: "PascalCase non-JSX helper alongside a component",
+        filename: "card.tsx",
+        code: `export const FormatDate = () => "";
+export const Card = () => <div />;`,
+      },
+      {
+        name: "shared context compound family",
+        filename: "tabs.tsx",
+        code: `import { createContext } from "react";
+const TabsCtx = createContext(null);
+export const Tabs = ({ children }) => <TabsCtx value={null}>{children}</TabsCtx>;
+export const TabsPanel = () => <div />;`,
+      },
+      {
+        name: "exported namespace compound",
+        filename: "dialog.tsx",
+        code: `const Root = () => <div />;
+const Body = () => <div />;
+export const Dialog = { Root, Body };`,
+      },
+      {
+        name: "Object.assign compound namespace",
+        filename: "card.tsx",
+        code: `const Card = () => <div />;
+const Header = () => <header />;
+export default Object.assign(Card, { Header });`,
+      },
+      {
+        name: "primitivesDir matching prefix on relative path",
+        filename: "components/ui/alert-dialog.tsx",
+        options: { primitivesDir: "components/ui" },
+        code: `export const AlertDialog = () => <div />;
+export const AlertDialogTitle = () => <h2 />;`,
+      },
+    ],
+    invalid: [
+      {
+        name: "two unrelated components in one file",
+        filename: "layout.tsx",
+        code: `export const Header = () => <header />;
+export const Footer = () => <footer />;`,
+        errors: [{ message: "Keep one React component per file (found `Footer` alongside `Header`)" }],
+      },
+      {
+        name: "createContext without shared root prefix",
+        filename: "mixed.tsx",
+        code: `import { createContext } from "react";
+const Ctx = createContext(null);
+export const Header = ({ children }) => <Ctx value={null}>{children}</Ctx>;
+export const Footer = () => <footer />;`,
+        errors: [{ message: "Keep one React component per file (found `Footer` alongside `Header`)" }],
+      },
+    ],
+  },
+  "no-hooks-in-components": {
+    valid: [
+      {
+        name: "hook in a .ts file",
+        filename: "use-counter.ts",
+        code: `export const useCounter = () => 0;`,
+      },
+      {
+        name: "component without hook definitions in .tsx",
+        filename: "counter.tsx",
+        code: `export const useConfig = { step: 1 };
+const username = () => "ada";
+export const Counter = () => <span>{username()}</span>;`,
+      },
+    ],
+    invalid: [
+      {
+        name: "arrow hook in .tsx",
+        filename: "counter.tsx",
+        code: `export const useCounter = () => 0;
+export const Counter = () => <span>{useCounter()}</span>;`,
+        errors: [{ message: "Custom hook `useCounter` must not be defined in a `.tsx` component file" }],
+      },
+      {
+        name: "function declaration hook in .tsx",
+        filename: "counter.tsx",
+        code: `function useCounter() { return 0; }
+export const Counter = () => <span>{useCounter()}</span>;`,
+        errors: [{ message: "Custom hook `useCounter` must not be defined in a `.tsx` component file" }],
+      },
+    ],
+  },
 });

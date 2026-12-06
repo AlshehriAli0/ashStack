@@ -97,6 +97,7 @@ Plugins: `eslint`, `typescript`, `import`, `unicorn`, `promise`, `oxc`, `react`,
 - [`@ashstack/react`](../react.md) — always on via `react()` and every entry above it.
 - [`@ashstack/query`](../query.md) — auto-enabled by `react()` when `@tanstack/react-query` is a dependency.
 - [`@ashstack/zustand`](../zustand.md) — auto-enabled by `react()` when `zustand` is a dependency.
+- [`@ashstack/legend-state`](../legend-state.md) — auto-enabled by `react()` when `@legendapp/state` is a dependency.
 - [`@ashstack/i18n`](../i18n.md) — auto-enabled by `react()` when an i18n library (i18next, lingui, react-intl, use-intl, next-intl, expo-localization) is a dependency.
 - [`@ashstack/stylex`](../stylex.md) — auto-enabled by `react()` when `@stylexjs/stylex` is a dependency.
 - [`@ashstack/tailwind`](../tailwind.md) — auto-enabled by `react()` when `tailwindcss` is a dependency.

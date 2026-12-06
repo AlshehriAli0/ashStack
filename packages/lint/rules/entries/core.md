@@ -159,5 +159,6 @@ Plugins: `eslint`, `typescript`, `import`, `unicorn`, `promise`, `oxc`.
 ## Modules added by this entry
 
 - [`@ashstack/core`](../core.md) — always on via `core()` and every entry above it.
+- [`@ashstack/drizzle`](../drizzle.md) — auto-enabled when `drizzle-orm` 1 or later is a dependency.
 - [`@ashstack/effect-ts`](../effect-ts.md) — auto-enabled when Effect 3 or later is a dependency.
 - [`@ashstack/zod`](../zod.md) — auto-enabled when `zod` is a dependency.

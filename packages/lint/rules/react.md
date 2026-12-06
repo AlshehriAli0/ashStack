@@ -13,8 +13,12 @@ _always on via `react()` and every entry above it._
 - [`components-tsx-only`](#ashstackreactcomponents-tsx-only)
 - [`no-use-no-memo`](#ashstackreactno-use-no-memo)
 - [`no-context-provider`](#ashstackreactno-context-provider)
+- [`no-hooks-in-components`](#ashstackreactno-hooks-in-components)
+- [`no-unguarded-random-uuid`](#ashstackreactno-unguarded-random-uuid)
+- [`one-component-per-file`](#ashstackreactone-component-per-file)
 - [`require-destructured-router`](#ashstackreactrequire-destructured-router)
 - [`require-effect-cleanup`](#ashstackreactrequire-effect-cleanup)
+- [`require-labeled-alert`](#ashstackreactrequire-labeled-alert)
 
 ## `@ashstack/react/no-unlabeled-icon-button`
 
@@ -256,6 +260,75 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => (
 );
 ```
 
+## `@ashstack/react/no-hooks-in-components`
+
+Disallow defining custom React hooks (`use*`) inside `.tsx` component files. Move hooks to a dedicated `.ts` hook module.
+
+**Default: on.**
+
+**Fails**
+
+```tsx
+export const useCounter = () => 0;
+
+export const Counter = () => <span>{useCounter()}</span>;
+```
+
+**Passes**
+
+```tsx
+export const Counter = ({ count }: { count: number }) => <span>{count}</span>;
+```
+
+## `@ashstack/react/no-unguarded-random-uuid`
+
+Disallow unguarded `crypto.randomUUID()` calls in browser-facing React code where non-SecureContext origins omit it.
+
+**Default: on.**
+
+**Fails**
+
+```tsx
+export const nextId = () => crypto.randomUUID();
+```
+
+**Passes**
+
+```tsx
+export const nextId = () =>
+  typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : "fallback";
+```
+
+## `@ashstack/react/one-component-per-file`
+
+Keep one React component per `.tsx` file, except compound components (shared React context families, exported namespace objects, or files inside `primitivesDir`).
+
+**Default: on.**
+
+**Options**
+
+```ts
+[{ primitivesDir?: string }]
+```
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `primitivesDir` | `string` | `""` | Path fragment for UI primitive files whose exported components share the filename's PascalCase prefix (for example `components/ui`). |
+
+**Fails**
+
+```tsx
+export const Header = () => <header>Title</header>;
+
+export const Footer = () => <footer>Copyright</footer>;
+```
+
+**Passes**
+
+```tsx
+export const Header = () => <header>Title</header>;
+```
+
 ## `@ashstack/react/require-destructured-router`
 
 Require destructuring the result of `useRouter` and `useNavigation` at the call site. A method called on the whole object makes the React Compiler cache on that object instead of on the function.
@@ -319,4 +392,36 @@ export const useForeground = (onForeground: () => void) => {
     return () => subscription.remove();
   }, [onForeground]);
 };
+```
+
+## `@ashstack/react/require-labeled-alert`
+
+Require an accessible name (`aria-label` or `aria-labelledby`) on compound or repeated `role='alert'` elements so assistive technology can distinguish concurrent alerts.
+
+**Default: on.**
+
+**Fails**
+
+```tsx
+export const Banner = ({ onDismiss }: { onDismiss: () => void }) => (
+  <div role="alert">
+    <span>Something went wrong</span>
+    <button type="button" onClick={onDismiss}>
+      Dismiss
+    </button>
+  </div>
+);
+```
+
+**Passes**
+
+```tsx
+export const Banner = ({ onDismiss }: { onDismiss: () => void }) => (
+  <div role="alert" aria-label="Save error">
+    <span>Something went wrong</span>
+    <button type="button" onClick={onDismiss}>
+      Dismiss
+    </button>
+  </div>
+);
 ```

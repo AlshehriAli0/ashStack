@@ -221,12 +221,20 @@ export const propertyValue = (node: AstNode | null | undefined, name: string): A
 };
 
 /** Function-ish node types, for ancestor walks. */
+export type FunctionNode = Extract<
+  AstNode,
+  { type: "FunctionDeclaration" | "FunctionExpression" | "ArrowFunctionExpression" }
+>;
+
 export const FUNCTION_TYPES = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
 
 /** Component or hook name: `Capitalized` or `useX`. */
 export const COMPONENT_OR_HOOK = /^(?:[A-Z]|use[A-Z])/;
 
 export const isFunction = (node: AstNode | null | undefined): boolean => !!node && FUNCTION_TYPES.has(node.type);
+
+export const isFunctionNode = (node: AstNode | null | undefined): node is FunctionNode =>
+  !!node && FUNCTION_TYPES.has(node.type);
 
 /** The name a function is bound to: its declaration's id, or the variable it initializes. */
 export const boundFunctionName = (node: AstNode): string | null => {
@@ -258,6 +266,72 @@ export const gate = (context: RuleContext, ...markers: string[]): boolean =>
 export const optionsOf = <T extends object>(context: RuleContext, fallback: T): T =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   (context.options[0] as T | undefined) ?? fallback;
+
+const WRAPPERS = new Set([
+  "TSAsExpression",
+  "TSSatisfiesExpression",
+  "TSNonNullExpression",
+  "TSTypeAssertion",
+  "ParenthesizedExpression",
+  "ChainExpression",
+]);
+
+/** Peel TypeScript assertions, parentheses, and optional chains off an expression. */
+export const unwrapExpr = (node: AstNode | null | undefined): AstNode | undefined => {
+  let current = node;
+  while (current && WRAPPERS.has(current.type) && "expression" in current && typeof current.expression === "object") {
+    current = current.expression;
+  }
+  return current ?? undefined;
+};
+
+/** Property name of a MemberExpression, including static string computed keys. */
+export const memberProp = (node: AstNode): string => {
+  if (node.type !== "MemberExpression") return "";
+  if (!node.computed && node.property.type === "Identifier") return node.property.name;
+  if (node.computed && node.property.type === "Literal" && typeof node.property.value === "string") {
+    return node.property.value;
+  }
+  return "";
+};
+
+/** Initializer of a single-definition `const` variable, or `undefined`. */
+export const constInit = (variable: Variable | undefined): AstNode | undefined => {
+  if (!variable || variable.defs.length !== 1) return undefined;
+  const [def] = variable.defs;
+  if (def?.type !== "Variable" || def.node.type !== "VariableDeclarator") return undefined;
+  if (def.parent?.type !== "VariableDeclaration" || def.parent.kind !== "const" || def.node.id !== def.name) {
+    return undefined;
+  }
+  return def.node.init ?? undefined;
+};
+
+/** Static string value of a string literal or 0-expression template literal. */
+export const staticString = (raw: AstNode | null | undefined): string | undefined => {
+  const node = unwrapExpr(raw);
+  if (node?.type === "Literal" && typeof node.value === "string") return node.value;
+  if (node?.type === "TemplateLiteral" && node.expressions.length === 0) {
+    return node.quasis[0]?.value.cooked ?? undefined;
+  }
+  return undefined;
+};
+
+/** Static string value of a JSX attribute value (`"foo"` or `{"foo"}` or `` {`foo`} ``). */
+export const jsxStaticString = (value: AstNode | null | undefined): string | undefined =>
+  staticString(value?.type === "JSXExpressionContainer" ? value.expression : value);
+
+/** Whether an identifier resolves to a local declaration rather than a global. */
+export const isShadowed = (context: RuleContext, node: AstNode): boolean =>
+  (bindingOf(context, node)?.defs.length ?? 0) > 0;
+
+/** Trailing identifier of a `TSTypeReference` (or `TSTypeAnnotation` wrapping one), e.g. `PgTransaction` or `db.Transaction` → `"Transaction"`. */
+export const typeRefName = (node: AstNode | null | undefined): string => {
+  const annotation = node?.type === "TSTypeAnnotation" ? node.typeAnnotation : node;
+  if (annotation?.type !== "TSTypeReference") return "";
+  const { typeName } = annotation;
+  if (typeName.type === "Identifier") return typeName.name;
+  return typeName.type === "TSQualifiedName" ? typeName.right.name : "";
+};
 
 /** Shorthand for a problem rule with a description. */
 export const problem = (description: string, rule: RuleBody): Rule => ({

@@ -74,6 +74,7 @@ export const restrictedImportsConfig = (
 ): Pick<Required<OxlintConfig>, "rules" | "overrides"> => {
   const merged: Required<RestrictedImports> = { paths: [...bans.paths], patterns: [...bans.patterns] };
   addRestrictedImports(merged, consumer);
+  if (merged.paths.length === 0 && merged.patterns.length === 0) return { rules: {}, overrides: [] };
   const byFiles = new Map<string, { files: string[]; paths: RestrictedPath[] }>();
   for (const allowance of consumer.allow ?? []) {
     const key = JSON.stringify(allowance.files);

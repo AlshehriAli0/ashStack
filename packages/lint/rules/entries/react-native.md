@@ -20,7 +20,6 @@ Plugins: `eslint`, `typescript`, `import`, `unicorn`, `promise`, `oxc`, `react`,
 - [`@ashstack/react-native`](../react-native.md) — always on via `reactNative()`.
 - [`@ashstack/unistyles`](../unistyles.md) — auto-enabled when `react-native-unistyles` is a dependency.
 - [`@ashstack/legend-list`](../legend-list.md) — auto-enabled when `@legendapp/list` is a dependency.
-- [`@ashstack/legend-state`](../legend-state.md) — auto-enabled when `@legendapp/state` is a dependency.
 - [`@ashstack/reanimated`](../reanimated.md) — auto-enabled when `react-native-reanimated` is a dependency.
 - [`@ashstack/turbo-image`](../turbo-image.md) — auto-enabled when `react-native-turbo-image` is a dependency.
 - [`@ashstack/skia`](../skia.md) — auto-enabled when `@shopify/react-native-skia` is a dependency.
