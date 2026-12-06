@@ -1,8 +1,8 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="assets/header-light.svg">
-    <img src="assets/header-dark.svg" alt="ashStack: strict oxlint + oxfmt configs that keep AI coding agents from tangling your codebase" width="880">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.svg">
+    <img src="assets/banner-dark.svg" alt="ashStack: strict oxlint + oxfmt configs that keep AI coding agents from tangling your codebase" width="880">
   </picture>
 </p>
 
