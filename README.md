@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="assets/header-dark.svg" alt="ashStack: strict oxlint + oxfmt, shared across projects" width="880">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/header-light.svg">
+    <img src="assets/header-dark.svg" alt="ashStack: strict oxlint + oxfmt configs that keep AI coding agents from tangling your codebase" width="880">
+  </picture>
 </p>
 
 <p align="center">
