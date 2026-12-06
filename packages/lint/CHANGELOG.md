@@ -1,5 +1,11 @@
 # @ashstack/lint
 
+## 0.17.0 (2026-12-06)
+
+### Features
+
+- add autofixers for 23 rules including no-comments, Drizzle, Tailwind, and Reanimated ([`a2abcf9`](https://github.com/AlshehriAli0/ashStack/commit/a2abcf9))
+
 ## 0.16.0 (2026-12-06)
 
 ### Features
