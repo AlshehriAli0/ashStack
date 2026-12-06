@@ -1,5 +1,11 @@
 # @ashstack/lint
 
+## 0.16.0 (2026-12-06)
+
+### Features
+
+- add Drizzle 1.0 module and core, Effect, React, and Tailwind rules ([`9e04325`](https://github.com/AlshehriAli0/ashStack/commit/9e04325))
+
 ## 0.15.0 (2026-12-02)
 
 ### Features
