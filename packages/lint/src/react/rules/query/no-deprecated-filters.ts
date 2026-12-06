@@ -35,11 +35,11 @@ const filterObjectFor = (context: RuleContext, argument: AstNode): string | null
 export const noDeprecatedFilters: Rule = {
   meta: {
     type: "problem",
+    fixable: "code",
     docs: {
       description:
-        "Disallow the positional key argument that TanStack Query v5 removed from `invalidateQueries` and its sibling methods. The suggestion rewrites it to the filter-object form.",
+        "Disallow the positional key argument that TanStack Query v5 removed from `invalidateQueries` and its sibling methods. Auto-fixes to the filter-object form.",
     },
-    hasSuggestions: true,
   },
   createOnce(context: RuleContext) {
     return {
@@ -52,12 +52,7 @@ export const noDeprecatedFilters: Rule = {
         context.report({
           node: argument,
           message: DEPRECATED_FILTERS,
-          suggest: [
-            {
-              desc: "Wrap in a filter object",
-              fix: fixer => fixer.replaceText(argument, filterObject),
-            },
-          ],
+          fix: fixer => fixer.replaceText(argument, filterObject),
         });
       },
     };

@@ -9,15 +9,16 @@ const findUnreturnedMutation = (
   context: RuleContext,
   raw: AstNode | null | undefined,
   names: ReadonlySet<string>
-): string | null => {
+): { method: string; tip: AstNode } | null => {
   let current = unwrapExpr(raw);
   if (current?.type === "AwaitExpression") current = unwrapExpr(current.argument);
+  const tip = current;
   while (current?.type === "CallExpression") {
     const callee = unwrapExpr(current.callee);
     if (callee?.type !== "MemberExpression") return null;
     const method = memberProp(callee);
     if (RETURNING_METHODS.has(method)) return null;
-    if (MUTATIONS.has(method) && isDrizzleTarget(context, callee.object, names)) return method;
+    if (MUTATIONS.has(method) && isDrizzleTarget(context, callee.object, names)) return tip ? { method, tip } : null;
     current = unwrapExpr(callee.object);
   }
   return null;
@@ -27,6 +28,7 @@ export const requireReturningOnDestructuredMutation: Rule = problem(
   "Require `.returning()` (or `.$returningId()`) when array-destructuring a Drizzle `.insert()`, `.update()`, or `.delete()` call.",
   {
     meta: {
+      fixable: "code",
       schema: [
         {
           type: "object",
@@ -43,29 +45,28 @@ export const requireReturningOnDestructuredMutation: Rule = problem(
     },
     createOnce(context) {
       let names = new Set<string>(DEFAULT_OBJECTS);
+      let isMysql = false;
+      const reportUnreturned = (expr: AstNode) => {
+        const hit = findUnreturnedMutation(context, expr, names);
+        if (!hit) return;
+        context.report({
+          node: expr,
+          message: `Chain \`.returning()\` (or \`.$returningId()\`) before array-destructuring a Drizzle \`.${hit.method}()\` call — without it, no rows are returned.`,
+          ...(isMysql ? {} : { fix: fixer => fixer.insertTextAfter(hit.tip, ".returning()") }),
+        });
+      };
       return {
         before() {
           if (!gate(context, ".insert(", ".update(", ".delete(")) return false;
           names = configuredNames(context);
+          isMysql = context.sourceCode.text.includes("mysql");
           return true;
         },
         VariableDeclarator(node) {
-          if (node.id.type !== "ArrayPattern" || !node.init) return;
-          const method = findUnreturnedMutation(context, node.init, names);
-          if (!method) return;
-          context.report({
-            node: node.init,
-            message: `Chain \`.returning()\` (or \`.$returningId()\`) before array-destructuring a Drizzle \`.${method}()\` call — without it, no rows are returned.`,
-          });
+          if (node.id.type === "ArrayPattern" && node.init) reportUnreturned(node.init);
         },
         AssignmentExpression(node) {
-          if (node.left.type !== "ArrayPattern") return;
-          const method = findUnreturnedMutation(context, node.right, names);
-          if (!method) return;
-          context.report({
-            node: node.right,
-            message: `Chain \`.returning()\` (or \`.$returningId()\`) before array-destructuring a Drizzle \`.${method}()\` call — without it, no rows are returned.`,
-          });
+          if (node.left.type === "ArrayPattern") reportUnreturned(node.right);
         },
       };
     },

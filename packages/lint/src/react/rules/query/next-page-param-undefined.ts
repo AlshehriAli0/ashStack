@@ -3,6 +3,8 @@ import {
   findInSubtree,
   FUNCTION_TYPES,
   gate,
+  isFunctionNode,
+  isShadowed,
   problem,
   propertyKeyName,
 } from "../../../lib/ast.js";
@@ -20,7 +22,18 @@ const arrowReturningNull = (node: AstNode): AstNode | null =>
     ? node.body
     : null;
 
+const canSafelyFix = (context: RuleContext, fn: AstNode, nullNode: AstNode): boolean => {
+  if (isFunctionNode(fn) && fn.returnType) return false;
+  const scope = context.sourceCode.getScope(nullNode);
+  for (let s: typeof scope | null = scope; s; s = s.upper) {
+    const binding = s.set.get("undefined");
+    if (binding && binding.defs.length > 0) return false;
+  }
+  return !isShadowed(context, nullNode);
+};
+
 export const nextPageParamUndefined: Rule = problem("Disallow `return null` in the body of a `getNextPageParam`.", {
+  meta: { fixable: "code" },
   createOnce(context: RuleContext) {
     return {
       before() {
@@ -31,7 +44,13 @@ export const nextPageParamUndefined: Rule = problem("Disallow `return null` in t
         const { value } = node;
         const found = arrowReturningNull(value) ?? findInSubtree(value, returnsNull);
         if (!found || crossesFunctionBefore(found, value, FUNCTION_TYPES)) return;
-        context.report({ node: value, message: NEXT_PAGE_PARAM_NULL });
+        const nullLiteral = found.type === "ReturnStatement" ? found.argument : found;
+        const fixable = nullLiteral !== null && canSafelyFix(context, value, nullLiteral);
+        context.report({
+          node: value,
+          message: NEXT_PAGE_PARAM_NULL,
+          ...(fixable ? { fix: fixer => fixer.replaceText(nullLiteral, "undefined") } : {}),
+        });
       },
     };
   },

@@ -38,12 +38,35 @@ const advanceSqlQuoteState = (raw: string, initialInQuote: boolean): boolean => 
   return inQuote;
 };
 
-const findQuotedInterpolation = (quasi: Extract<AstNode, { type: "TemplateLiteral" }>): AstNode | null => {
+interface QuotedHit {
+  expr: AstNode;
+  openQuotePos: number | null;
+  closeQuotePos: number | null;
+}
+
+const findQuotedInterpolation = (quasi: Extract<AstNode, { type: "TemplateLiteral" }>): QuotedHit | null => {
   if (quasi.expressions.length === 0) return null;
   let inQuote = false;
   for (let i = 0; i < quasi.expressions.length; i += 1) {
-    inQuote = advanceSqlQuoteState(quasi.quasis[i]?.value.raw ?? "", inQuote);
-    if (inQuote) return quasi.expressions[i] ?? null;
+    const beforeQuasi = quasi.quasis[i];
+    const afterQuasi = quasi.quasis[i + 1];
+    const beforeRaw = beforeQuasi?.value.raw ?? "";
+    inQuote = advanceSqlQuoteState(beforeRaw, inQuote);
+    if (!inQuote) continue;
+    const expr = quasi.expressions[i];
+    if (!expr) return null;
+    const exactQuotes =
+      beforeQuasi &&
+      afterQuasi &&
+      beforeRaw.endsWith("'") &&
+      !beforeRaw.endsWith("''") &&
+      afterQuasi.value.raw.startsWith("'") &&
+      !afterQuasi.value.raw.startsWith("''");
+    return {
+      expr,
+      openQuotePos: exactQuotes ? beforeQuasi.end - 3 : null,
+      closeQuotePos: exactQuotes ? afterQuasi.start + 1 : null,
+    };
   }
   return null;
 };
@@ -51,6 +74,7 @@ const findQuotedInterpolation = (quasi: Extract<AstNode, { type: "TemplateLitera
 export const noRawSqlInterpolation: Rule = problem(
   "Disallow dynamic expressions inside `sql.raw()` and interpolated placeholders inside single-quoted SQL string literals.",
   {
+    meta: { fixable: "code" },
     createOnce(context) {
       return {
         before() {
@@ -71,12 +95,27 @@ export const noRawSqlInterpolation: Rule = problem(
         },
         TaggedTemplateExpression(node) {
           if (node.quasi.expressions.length === 0 || !isDrizzleSql(context, node.tag)) return;
-          const quoted = findQuotedInterpolation(node.quasi);
-          if (!quoted) return;
+          const hit = findQuotedInterpolation(node.quasi);
+          if (!hit) return;
+          const { openQuotePos, closeQuotePos } = hit;
+          const text = context.sourceCode.text;
+          const canFix =
+            openQuotePos !== null &&
+            closeQuotePos !== null &&
+            text[openQuotePos] === "'" &&
+            text[closeQuotePos] === "'";
           context.report({
-            node: quoted,
+            node: hit.expr,
             message:
               "Do not wrap a `sql` template interpolation in single quotes — Drizzle parameterizes interpolated values as bind parameters, which inside quotes become literal text.",
+            ...(canFix
+              ? {
+                  fix: fixer => [
+                    fixer.removeRange([openQuotePos, openQuotePos + 1]),
+                    fixer.removeRange([closeQuotePos, closeQuotePos + 1]),
+                  ],
+                }
+              : {}),
           });
         },
       };

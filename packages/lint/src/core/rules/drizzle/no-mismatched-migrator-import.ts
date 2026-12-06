@@ -37,9 +37,10 @@ const NON_DRIVER_SUBPATHS = new Set([
 export const noMismatchedMigratorImport: Rule = problem(
   "Disallow importing a Drizzle migrator (`drizzle-orm/<driver>/migrator`) for a different driver than the `drizzle-orm/<driver>` imported in the same file.",
   {
+    meta: { fixable: "code" },
     createOnce(context) {
       let drivers = new Set<string>();
-      let migrators: { driver: string; node: AstNode }[] = [];
+      let migrators: { driver: string; node: Extract<AstNode, { type: "ImportDeclaration" }> }[] = [];
       return {
         before() {
           if (!gate(context, "/migrator")) return false;
@@ -59,12 +60,21 @@ export const noMismatchedMigratorImport: Rule = problem(
         },
         "Program:exit"() {
           if (drivers.size === 0 || migrators.length === 0) return;
+          const singleDriver = drivers.size === 1 ? [...drivers][0] : undefined;
           for (const { driver, node } of migrators) {
             if (drivers.has(driver)) continue;
             const imported = [...drivers].join("`, `");
+            const rawSource = context.sourceCode.getText(node.source);
+            const quote = rawSource.startsWith("'") ? "'" : '"';
             context.report({
               node,
               message: `Migrator import \`drizzle-orm/${driver}/migrator\` does not match the imported Drizzle driver (\`${imported}\`). Import \`migrate\` from the matching driver subpath.`,
+              ...(singleDriver
+                ? {
+                    fix: fixer =>
+                      fixer.replaceText(node.source, `${quote}drizzle-orm/${singleDriver}/migrator${quote}`),
+                  }
+                : {}),
             });
           }
         },

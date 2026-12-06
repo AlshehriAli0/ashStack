@@ -1,4 +1,5 @@
-import { problem } from "../../../lib/ast.js";
+import { componentName, problem } from "../../../lib/ast.js";
+import type { RuleFix, RuleFixer } from "../../../lib/fix.js";
 import type { AstNode, Rule, RuleContext } from "../../../lib/types.js";
 
 const MESSAGE =
@@ -7,12 +8,6 @@ const MESSAGE =
 const COUNT_PROPERTIES = new Set(["length", "size"]);
 const ARITHMETIC = new Set(["+", "-", "*", "/", "%", "**"]);
 
-/**
- * A guard this rule can see is a number or a string, rather than one it merely
- * cannot prove is a boolean. `{isOpen && …}` stays quiet; `{count - 1 && …}`
- * does not. Only the right side of an `&&` chain decides, since that is the
- * value that reaches the tree.
- */
 const leaksAValue = (node: AstNode | undefined): boolean => {
   if (node === undefined) return false;
   if (node.type === "MemberExpression") {
@@ -25,9 +20,35 @@ const leaksAValue = (node: AstNode | undefined): boolean => {
   return false;
 };
 
+const isInsideTextElement = (container: AstNode): boolean =>
+  container.parent?.type === "JSXElement" && componentName(container.parent.openingElement.name) === "Text";
+
+const buildTernaryFix = (
+  context: RuleContext,
+  expression: Extract<AstNode, { type: "LogicalExpression" }>
+): ((fixer: RuleFixer) => RuleFix[]) | undefined => {
+  const { sourceCode } = context;
+  const andToken = sourceCode.getTokenAfter(expression.left, token => token.value === "&&");
+  if (!andToken) return undefined;
+  const openParens = sourceCode
+    .getTokensBetween(andToken, expression.right)
+    .filter(token => token.value === "(").length;
+  const last = sourceCode.getLastToken(expression.right);
+  if (!last) return undefined;
+  let endTarget: NonNullable<typeof last> = last;
+  for (let i = 0; i < openParens; i += 1) {
+    const next = sourceCode.getTokenAfter(endTarget);
+    if (next?.value !== ")") return undefined;
+    endTarget = next;
+  }
+  const finalToken = endTarget;
+  return fixer => [fixer.replaceText(andToken, "?"), fixer.insertTextAfter(finalToken, " : null")];
+};
+
 export const noLeakedRender: Rule = problem(
   'Disallow a `&&` guard in JSX on a value this rule can see is a number or a string — a `.length`, a `.size`, arithmetic, a literal. The falsy left operand leaks into the output, and a bare `0` crashes React Native with "Text strings must be rendered within a <Text> component".',
   {
+    meta: { fixable: "code" },
     createOnce(context: RuleContext) {
       return {
         JSXExpressionContainer(node) {
@@ -36,7 +57,8 @@ export const noLeakedRender: Rule = problem(
           const expression = node.expression;
           if (expression.type !== "LogicalExpression" || expression.operator !== "&&") return;
           if (!leaksAValue(expression.left)) return;
-          context.report({ node: expression, message: MESSAGE });
+          const fix = isInsideTextElement(node) ? undefined : buildTernaryFix(context, expression);
+          context.report({ node: expression, message: MESSAGE, ...(fix ? { fix } : {}) });
         },
       };
     },

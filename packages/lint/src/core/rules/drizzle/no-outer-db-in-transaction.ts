@@ -1,5 +1,5 @@
 import { bindingOf, gate, isFunctionNode, memberProp, problem, unwrapExpr } from "../../../lib/ast.js";
-import type { AstNode, Rule, RuleContext, Variable } from "../../../lib/types.js";
+import type { AstNode, Rule, RuleContext, Scope, Variable } from "../../../lib/types.js";
 
 const DB_QUERY_METHODS = new Set([
   "select",
@@ -20,14 +20,24 @@ interface TxScope {
   dbText: string;
   dbVar: Variable | undefined;
   txName: string;
+  txVar: Variable | undefined;
 }
 
-const firstParamName = (fn: AstNode): string | null => {
+const firstParamIdent = (fn: AstNode): Extract<AstNode, { type: "Identifier" }> | null => {
   if (!isFunctionNode(fn)) return null;
   const first = fn.params[0];
-  if (first?.type === "Identifier") return first.name;
-  if (first?.type === "AssignmentPattern" && first.left.type === "Identifier") return first.left.name;
+  if (first?.type === "Identifier") return first;
+  if (first?.type === "AssignmentPattern" && first.left.type === "Identifier") return first.left;
   return null;
+};
+
+const isTxInScope = (context: RuleContext, refNode: AstNode, hit: TxScope): boolean => {
+  if (!hit.txVar) return false;
+  for (let scope: Scope | null = context.sourceCode.getScope(refNode); scope; scope = scope.upper) {
+    const found = scope.set.get(hit.txName);
+    if (found) return found === hit.txVar;
+  }
+  return false;
 };
 
 const matchesScopeEntry = (context: RuleContext, entry: TxScope, target: AstNode): boolean => {
@@ -65,6 +75,9 @@ const reportOuterUsage = (
     context.report({
       node: callee.object,
       message: `Use the transaction handle \`${hit.txName}\` instead of outer \`${hit.dbText}\` inside \`.transaction()\`; queries on \`${hit.dbText}\` run outside the transaction and escape rollback.`,
+      ...(isTxInScope(context, callee.object, hit)
+        ? { fix: fixer => fixer.replaceText(callee.object, hit.txName) }
+        : {}),
     });
     return;
   }
@@ -75,6 +88,7 @@ const reportOuterUsage = (
   context.report({
     node: receiver,
     message: `Use \`${hit.txName}.query\` instead of outer \`${hit.dbText}.query\` inside \`.transaction()\`; queries on \`${hit.dbText}\` run outside the transaction and escape rollback.`,
+    ...(isTxInScope(context, receiver, hit) ? { fix: fixer => fixer.replaceText(receiver, hit.txName) } : {}),
   });
 };
 
@@ -85,16 +99,18 @@ const queueTxScope = (
   callee: Extract<AstNode, { type: "MemberExpression" }>
 ): void => {
   const cb = unwrapExpr(node.arguments[0]);
-  const txName = cb ? firstParamName(cb) : null;
+  const txIdent = cb ? firstParamIdent(cb) : null;
   const receiver = unwrapExpr(callee.object);
-  if (!cb || !txName || !receiver) return;
+  if (!cb || !txIdent || !receiver) return;
   const dbVar = receiver.type === "Identifier" ? bindingOf(context, receiver) : undefined;
-  pending.set(cb, { cb, dbText: context.sourceCode.getText(receiver), dbVar, txName });
+  const txVar = bindingOf(context, txIdent);
+  pending.set(cb, { cb, dbText: context.sourceCode.getText(receiver), dbVar, txName: txIdent.name, txVar });
 };
 
 export const noOuterDbInTransaction: Rule = problem(
   "Disallow using the outer database client inside a `.transaction(tx => ...)` callback; always use the transaction handle `tx`.",
   {
+    meta: { fixable: "code" },
     createOnce(context) {
       let stack: TxScope[] = [];
       let pending: Map<AstNode, TxScope> = new Map();

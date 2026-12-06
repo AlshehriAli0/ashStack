@@ -53,7 +53,7 @@ export const PostList = () => {
 
 ## `@ashstack/query/no-deprecated-filters`
 
-Disallow the positional key argument that TanStack Query v5 removed from `invalidateQueries` and its sibling methods. The suggestion rewrites it to the filter-object form.
+Disallow the positional key argument that TanStack Query v5 removed from `invalidateQueries` and its sibling methods. Auto-fixes to the filter-object form.
 
 **Default: on**, when `@tanstack/react-query` is a dependency.
 

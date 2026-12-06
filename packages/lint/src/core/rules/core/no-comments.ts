@@ -1,4 +1,5 @@
 import { optionsOf } from "../../../lib/ast.js";
+import { planSpanDeletions } from "../../../lib/fix.js";
 import type { AstNode, Rule, RuleContext, Visitor } from "../../../lib/types.js";
 
 /** oxlint's comment token — not an AST node, but reportable as one. */
@@ -99,9 +100,9 @@ const isDirective = (body: string): boolean => COMMENT_DIRECTIVES.some(prefix =>
 const isJsdoc = (comment: Comment): boolean => BLOCK_COMMENT_TYPES.has(comment.type) && comment.value.startsWith("*");
 
 /** Comments this rule judges: shebangs and tooling directives are none of its business. */
-const reviewedComments = (context: RuleContext): Reviewed[] => {
+const reviewedComments = (allComments: Comment[]): Reviewed[] => {
   const reviewed: Reviewed[] = [];
-  for (const comment of context.sourceCode.getAllComments()) {
+  for (const comment of allComments) {
     if (IGNORED_COMMENT_TYPES.has(comment.type)) continue;
     const body = commentBody(comment);
     if (isDirective(body)) continue;
@@ -117,6 +118,21 @@ const nextTokenStart = (text: string, from: number): number => {
   return index;
 };
 
+const findWholeJsxContainer = (
+  comment: Comment,
+  jsxEmptyContainers: AstNode[],
+  allComments: Comment[],
+  deletable: Set<Comment>
+): { container: AstNode; isFirst: boolean } | null => {
+  for (const container of jsxEmptyContainers) {
+    if (comment.start < container.start || comment.end > container.end) continue;
+    const inside = allComments.filter(c => c.start >= container.start && c.end <= container.end);
+    if (inside.every(c => deletable.has(c))) return { container, isFirst: inside[0] === comment };
+    return null;
+  }
+  return null;
+};
+
 interface Reviewed {
   comment: Comment;
   body: string;
@@ -127,14 +143,6 @@ interface Marker extends Reviewed {
   fact: string;
 }
 
-/**
- * `what:` states a durable fact and spends the file's prose budget. `why:` is
- * the marker `@ashstack/react-native/no-manual-memo` requires above a kept
- * `memo`: not discretionary prose, so it is held to the same one-line shape and
- * left out of the budget. `escapeHatch: false` closes both, and every other
- * comment with them — a file there keeps nothing but tooling directives, so a
- * kept `memo` names its cost inside an `oxlint-disable-next-line` instead.
- */
 const markerIn = (reviewed: Reviewed, escapeHatch: boolean): Marker[] => {
   if (!escapeHatch) return [];
   const groups = MARKER.exec(reviewed.body)?.groups;
@@ -164,6 +172,7 @@ const hatchAllowed = (options: Options): boolean => options.escapeHatch !== fals
 export const noComments: Rule = {
   meta: {
     type: "problem",
+    fixable: "code",
     docs: {
       description:
         "Disallow every comment that is not a `// what:` fact, a `// why:` marker, or a tooling directive. The diagnostic names the refactor that removes it. A `// why:` line is what `@ashstack/react-native/no-manual-memo` requires above a kept `memo`, so no budget counts it; `escapeHatch: false` closes even that.",
@@ -197,6 +206,7 @@ export const noComments: Rule = {
   },
   createOnce(context: RuleContext) {
     const declarationStarts = new Set<number>();
+    const jsxEmptyContainers: AstNode[] = [];
     const recordDeclaration = (node: AstNode) => {
       declarationStarts.add(node.start);
     };
@@ -204,19 +214,43 @@ export const noComments: Rule = {
     const declarationVisitors: Visitor = {};
     for (const type of DECLARATION_TYPES) declarationVisitors[type] = recordDeclaration;
 
-    const report = (comment: Comment, message: string) => {
+    const reportOnly = (comment: Comment, message: string) => {
       context.report({ node: comment, message });
     };
 
-    const reportProse = (reviewed: Reviewed[], options: Options) => {
+    const reportProse = (allComments: Comment[], reviewed: Reviewed[], options: Options) => {
       const { text } = context.sourceCode;
       const escapeHatch = hatchAllowed(options);
+      const raw: { comment: Comment; message: string }[] = [];
+      const deletable = new Set<Comment>();
+
       for (const entry of reviewed) {
         const { comment } = entry;
         if (markerIn(entry, escapeHatch).length > 0) continue;
-        if (!escapeHatch || options.jsdoc !== "allow" || !isJsdoc(comment)) report(comment, refactorFirst(escapeHatch));
-        else if (!declarationStarts.has(nextTokenStart(text, comment.end))) report(comment, FLOATING_JSDOC);
+        if (!escapeHatch || options.jsdoc !== "allow" || !isJsdoc(comment)) {
+          raw.push({ comment, message: refactorFirst(escapeHatch) });
+          deletable.add(comment);
+        } else if (!declarationStarts.has(nextTokenStart(text, comment.end))) {
+          raw.push({ comment, message: FLOATING_JSDOC });
+          deletable.add(comment);
+        }
       }
+
+      const items = raw.map(({ comment, message }) => {
+        const jsx = findWholeJsxContainer(comment, jsxEmptyContainers, allComments, deletable);
+        return {
+          comment,
+          message,
+          start: jsx ? jsx.container.start : comment.start,
+          end: jsx ? jsx.container.end : comment.end,
+          skipFix: !!jsx && !jsx.isFirst,
+        };
+      });
+      const fixes = planSpanDeletions(text, items);
+      items.forEach((item, index) => {
+        const fix = fixes[index];
+        context.report({ node: item.comment, message: item.message, ...(fix ? { fix } : {}) });
+      });
     };
 
     const wellShapedMarkers = (reviewed: Reviewed[], escapeHatch: boolean): Marker[] => {
@@ -225,7 +259,7 @@ export const noComments: Rule = {
         for (const marker of markerIn(entry, escapeHatch)) {
           const violation = shapeViolation(marker.comment, marker.body, marker.fact);
           if (violation === null) accepted.push(marker);
-          else report(marker.comment, violation);
+          else reportOnly(marker.comment, violation);
         }
       }
       return accepted;
@@ -236,7 +270,7 @@ export const noComments: Rule = {
       const comments = accepted.map(marker => marker.comment);
       for (const [index, comment] of comments.entries()) {
         const previous = comments[index - 1];
-        if (previous && isStackedOn(source, previous, comment)) report(comment, HATCH_MESSAGES.stacked);
+        if (previous && isStackedOn(source, previous, comment)) reportOnly(comment, HATCH_MESSAGES.stacked);
       }
     };
 
@@ -244,19 +278,24 @@ export const noComments: Rule = {
       const budget = options.budget ?? HATCH_DEFAULT_BUDGET;
       const hatches = accepted.filter(marker => marker.kind === "what");
       const overflow = hatches[budget];
-      if (overflow) report(overflow.comment, overBudget(budget, hatches.length));
+      if (overflow) reportOnly(overflow.comment, overBudget(budget, hatches.length));
     };
 
     return {
       ...declarationVisitors,
+      JSXExpressionContainer(node) {
+        if (node.expression.type === "JSXEmptyExpression") jsxEmptyContainers.push(node);
+      },
       before() {
         declarationStarts.clear();
+        jsxEmptyContainers.length = 0;
         return true;
       },
       "Program:exit"() {
         const options = optionsOf<Options>(context, {});
-        const reviewed = reviewedComments(context);
-        reportProse(reviewed, options);
+        const allComments = context.sourceCode.getAllComments();
+        const reviewed = reviewedComments(allComments);
+        reportProse(allComments, reviewed, options);
         const accepted = wellShapedMarkers(reviewed, hatchAllowed(options));
         reportStacked(accepted);
         reportOverBudget(accepted, options);

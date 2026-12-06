@@ -5,6 +5,21 @@ const ARBITRARY_DIR_VARIANT = /(?<![\w-])\[&(?::(?:where|is)\()?:dir\((rtl|ltr)\
 
 const reportVariants = (context: RuleContext, node: AstNode, text: string): void => {
   if (!text.includes("[&") || !text.includes(":dir(")) return;
+  const raw = context.sourceCode.getText(node);
+  const rawMatches = [...raw.matchAll(ARBITRARY_DIR_VARIANT)];
+  if (rawMatches.length > 0) {
+    for (const match of rawMatches) {
+      const dir = (match[1] ?? "").toLowerCase();
+      const start = node.range[0] + match.index;
+      const end = start + match[0].length;
+      context.report({
+        node,
+        message: `Use the \`${dir}:\` Tailwind variant instead of arbitrary \`${match[0]}\`.`,
+        fix: fixer => fixer.replaceTextRange([start, end], `${dir}:`),
+      });
+    }
+    return;
+  }
   for (const match of text.matchAll(ARBITRARY_DIR_VARIANT)) {
     const dir = (match[1] ?? "").toLowerCase();
     context.report({
@@ -17,6 +32,7 @@ const reportVariants = (context: RuleContext, node: AstNode, text: string): void
 export const preferDirVariant: Rule = problem(
   "Prefer Tailwind's `rtl:` and `ltr:` variants over arbitrary `[&:dir(rtl)]:` / `[&:dir(ltr)]:` selectors.",
   {
+    meta: { fixable: "code" },
     createOnce(context) {
       return {
         before() {

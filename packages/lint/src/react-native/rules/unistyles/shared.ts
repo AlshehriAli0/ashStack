@@ -56,8 +56,13 @@ export const readsTheme = (node: AstNode): boolean =>
  * nested the traversal currently is in such a call. The depth resets per file in `before()`, which
  * also runs the text gate.
  */
-export const inCreate = (description: string, visit: (context: RuleContext, inside: () => boolean) => Visitor): Rule =>
+export const inCreate = (
+  description: string,
+  visit: (context: RuleContext, inside: () => boolean) => Visitor,
+  meta?: Rule["meta"]["fixable"] extends infer F ? { fixable?: F } : never
+): Rule =>
   problem(description, {
+    ...(meta ? { meta } : {}),
     createOnce(context) {
       let createDepth = 0;
       const inside = () => createDepth > 0;

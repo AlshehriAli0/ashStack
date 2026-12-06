@@ -69,13 +69,13 @@ const collectLocalCandidates = (
   context: RuleContext,
   stmt: Extract<AstNode, { type: "VariableDeclaration" }>,
   schemaVars: Set<string>,
-  candidates: { name: string; node: AstNode }[]
+  candidates: { name: string; node: AstNode; stmt: Extract<AstNode, { type: "VariableDeclaration" }> }[]
 ): void => {
   for (const decl of stmt.declarations) {
     if (decl.id.type !== "Identifier") continue;
     if (isSchemaNamespaceCall(context, decl.init)) schemaVars.add(decl.id.name);
     if (isSchemaCreatorCall(context, decl.init, schemaVars)) {
-      candidates.push({ name: decl.id.name, node: decl });
+      candidates.push({ name: decl.id.name, node: decl, stmt });
     }
   }
 };
@@ -83,6 +83,7 @@ const collectLocalCandidates = (
 export const requireExportedSchema: Rule = problem(
   "Require top-level Drizzle tables, enums, views, and schemas to be exported so `drizzle-kit` includes them in migrations.",
   {
+    meta: { fixable: "code" },
     createOnce(context) {
       return {
         before() {
@@ -106,7 +107,8 @@ export const requireExportedSchema: Rule = problem(
         Program(node) {
           const exportedNames = new Set<string>();
           const schemaVars = new Set<string>();
-          const candidates: { name: string; node: AstNode }[] = [];
+          const candidates: { name: string; node: AstNode; stmt: Extract<AstNode, { type: "VariableDeclaration" }> }[] =
+            [];
 
           for (const stmt of node.body) {
             if (stmt.type === "ExportNamedDeclaration") {
@@ -119,11 +121,12 @@ export const requireExportedSchema: Rule = problem(
             }
           }
 
-          for (const { name, node: declNode } of candidates) {
+          for (const { name, node: declNode, stmt } of candidates) {
             if (exportedNames.has(name)) continue;
             context.report({
               node: declNode,
               message: `Export Drizzle schema definition \`${name}\` — \`drizzle-kit\` ignores non-exported tables, enums, views, and schemas when generating migrations.`,
+              ...(stmt.declarations.length === 1 ? { fix: fixer => fixer.insertTextBefore(stmt, "export ") } : {}),
             });
           }
         },

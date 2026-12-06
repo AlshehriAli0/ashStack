@@ -51,6 +51,8 @@ export interface InvalidCase extends ValidCase {
    * diagnostic that deliberately offers no suggestion.
    */
   output?: string;
+  /** The file text after `oxlint --fix`, for asserting autofixes (`meta.fixable`). */
+  fixed?: string;
 }
 
 export interface RuleCases {
@@ -80,6 +82,7 @@ interface Placed {
 
 interface Linted {
   byPath: Map<string, Diagnostic[]>;
+  suggestedByPath: Map<string, string>;
   fixedByPath: Map<string, string>;
 }
 
@@ -134,9 +137,14 @@ const runOxlint = async (dir: string, config: object): Promise<Diagnostic[]> => 
  * `runOxlint` left in the bucket. Scoped to the paths a case asserts on, and only
  * ever called once the bucket's diagnostics are in hand, since it edits in place.
  */
-const applySuggestions = async (root: string, bucket: string, paths: string[]): Promise<void> => {
+const applyFixes = async (
+  root: string,
+  bucket: string,
+  paths: string[],
+  flag: "--fix" | "--fix-suggestions"
+): Promise<void> => {
   const config = join(bucket, "oxlint.config.json");
-  const run = Bun.spawn([OXLINT, "-c", config, "--disable-nested-config", "--fix-suggestions", ...paths], {
+  const run = Bun.spawn([OXLINT, "-c", config, "--disable-nested-config", flag, ...paths], {
     cwd: root,
     stdout: "ignore",
     stderr: "ignore",
@@ -176,7 +184,8 @@ export const moduleTests = (module: ModuleManifest, byRule: Record<string, RuleC
   const root = mkdtempSync(join(tmpdir(), `ashstack-${module.meta.name.replaceAll(/\W+/g, "-")}-`));
   const placedByKey = new Map<string, Placed>();
   const bucketRules = new Map<string, Record<string, unknown>>();
-  /** Per bucket, the paths whose case asserts an `output` and so needs reading back once fixed. */
+  /** Per bucket, the paths whose case asserts an `output` (`--fix-suggestions`) or `fixed` (`--fix`). */
+  const suggestedByBucket = new Map<string, string[]>();
   const fixedByBucket = new Map<string, string[]>();
 
   for (const [rule, cases] of Object.entries(byRule)) {
@@ -200,16 +209,23 @@ export const moduleTests = (module: ModuleManifest, byRule: Record<string, RuleC
     });
     cases.invalid.forEach((testCase, index) => {
       const { bucket, path } = place("invalid", index, testCase);
-      if (testCase.output === undefined) return;
-      fixedByBucket.set(bucket, [...(fixedByBucket.get(bucket) ?? []), path]);
+      if (testCase.output !== undefined) {
+        suggestedByBucket.set(bucket, [...(suggestedByBucket.get(bucket) ?? []), path]);
+      }
+      if (testCase.fixed !== undefined) {
+        fixedByBucket.set(bucket, [...(fixedByBucket.get(bucket) ?? []), path]);
+      }
     });
   }
 
-  /** The asserted files as the suggestion pass leaves them, which is the only way to see a suggestion. */
-  const readSuggested = async (): Promise<Map<string, string>> => {
-    await Promise.all([...fixedByBucket].map(([bucket, paths]) => applySuggestions(root, bucket, paths)));
-    const fixed = [...fixedByBucket.values()].flat();
-    return new Map(fixed.map(path => [path, readFileSync(join(root, path), "utf8")]));
+  const readRewritten = async (
+    byBucket: Map<string, string[]>,
+    flag: "--fix" | "--fix-suggestions"
+  ): Promise<Map<string, string>> => {
+    if (byBucket.size === 0) return new Map();
+    await Promise.all([...byBucket].map(([bucket, paths]) => applyFixes(root, bucket, paths, flag)));
+    const paths = [...byBucket.values()].flat();
+    return new Map(paths.map(path => [path, readFileSync(join(root, path), "utf8")]));
   };
 
   const lintEveryBucket = async (): Promise<Linted> => {
@@ -225,7 +241,9 @@ export const moduleTests = (module: ModuleManifest, byRule: Record<string, RuleC
           byPath.set(path, [...(byPath.get(path) ?? []), diagnostic]);
         }
       }
-      return { byPath, fixedByPath: await readSuggested() };
+      const fixedByPath = await readRewritten(fixedByBucket, "--fix");
+      const suggestedByPath = await readRewritten(suggestedByBucket, "--fix-suggestions");
+      return { byPath, suggestedByPath, fixedByPath };
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -256,6 +274,11 @@ export const moduleTests = (module: ModuleManifest, byRule: Record<string, RuleC
   };
 
   const suggestedFor = async (key: string): Promise<string> => {
+    const { suggestedByPath } = await settled();
+    return suggestedByPath.get(placedByKey.get(key)!.path)!;
+  };
+
+  const fixedFor = async (key: string): Promise<string> => {
     const { fixedByPath } = await settled();
     return fixedByPath.get(placedByKey.get(key)!.path)!;
   };
@@ -274,10 +297,15 @@ export const moduleTests = (module: ModuleManifest, byRule: Record<string, RuleC
             expectErrors(await firedOn(`${rule}::invalid::${index}`), testCase.errors);
           });
 
-          const { output } = testCase;
+          const { output, fixed } = testCase;
           if (output !== undefined) {
             it(`suggests: ${label(testCase)}`, async () => {
               expect(await suggestedFor(`${rule}::invalid::${index}`)).toBe(output);
+            });
+          }
+          if (fixed !== undefined) {
+            it(`fixes: ${label(testCase)}`, async () => {
+              expect(await fixedFor(`${rule}::invalid::${index}`)).toBe(fixed);
             });
           }
         });

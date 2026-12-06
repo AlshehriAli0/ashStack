@@ -9,6 +9,7 @@ const NUMERIC_CAST_RE =
 export const noUnmappedSqlAggregate: Rule = problem(
   "Disallow `sql<number>` with `count()`, `sum()`, or `avg()` without `.mapWith(Number)` or an integer/float SQL cast, because PostgreSQL returns them as strings at runtime.",
   {
+    meta: { fixable: "code" },
     createOnce(context) {
       return {
         before() {
@@ -28,6 +29,7 @@ export const noUnmappedSqlAggregate: Rule = problem(
             node,
             message:
               "PostgreSQL returns `count`/`sum`/`avg` as a string at runtime despite `sql<number>`. Chain `.mapWith(Number)`, use Drizzle's `count()` helper, or cast in SQL (e.g. `::int`).",
+            fix: fixer => fixer.insertTextAfter(node, ".mapWith(Number)"),
           });
         },
       };
