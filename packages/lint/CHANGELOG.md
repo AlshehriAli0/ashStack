@@ -1,5 +1,11 @@
 # @ashstack/lint
 
+## 0.18.0 (2026-12-12)
+
+### Features
+
+- add one-role-per-file rule ([`58a807b`](https://github.com/AlshehriAli0/ashStack/commit/58a807b))
+
 ## 0.17.0 (2026-12-06)
 
 ### Features
