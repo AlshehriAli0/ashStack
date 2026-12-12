@@ -6,6 +6,7 @@ import { noDeprecatedFilters } from "./no-deprecated-filters.js";
 import { noFetchInQueryFn } from "./no-fetch-in-query-fn.js";
 import { noInlineKeys } from "./no-inline-keys.js";
 import { noOverriddenCallbacks } from "./no-overridden-callbacks.js";
+import { oneRolePerFile } from "./one-role-per-file.js";
 import { optimisticUpdateComplete } from "./optimistic-update-complete.js";
 import { requireDestructuredHooks } from "./require-destructured-hooks.js";
 
@@ -19,6 +20,7 @@ export default defineModule({
     "no-inline-keys": noInlineKeys,
     "no-deprecated-filters": noDeprecatedFilters,
     "require-destructured-hooks": requireDestructuredHooks,
+    "one-role-per-file": oneRolePerFile,
     "no-fetch-in-query-fn": noFetchInQueryFn,
     "next-page-param-undefined": nextPageParamUndefined,
     "exhaustive-key": exhaustiveKey,

@@ -9,6 +9,7 @@ _auto-enabled by `react()` when `@tanstack/react-query` is a dependency._
 - [`no-inline-keys`](#ashstackqueryno-inline-keys)
 - [`no-deprecated-filters`](#ashstackqueryno-deprecated-filters)
 - [`require-destructured-hooks`](#ashstackqueryrequire-destructured-hooks)
+- [`one-role-per-file`](#ashstackqueryone-role-per-file)
 - [`no-fetch-in-query-fn`](#ashstackqueryno-fetch-in-query-fn)
 - [`next-page-param-undefined`](#ashstackquerynext-page-param-undefined)
 - [`exhaustive-key`](#ashstackqueryexhaustive-key)
@@ -114,6 +115,42 @@ import { usePostsQuery } from "@/api/posts/posts.queries";
 export const PostList = () => {
   const { isSuccess } = usePostsQuery();
   return <View accessible={isSuccess} />;
+};
+```
+
+## `@ashstack/query/one-role-per-file`
+
+Require a file to hold only one of a feature's request functions, key factory, query hooks and mutation hooks. Mixed together, a change to one pulls in the others, and callers reach past the key factory because it is not a module of its own.
+
+**Default: on**, when `@tanstack/react-query` is a dependency.
+
+**Fails**
+
+```tsx
+import { queryOptions, useQuery } from "@tanstack/react-query";
+
+import { api } from "@/lib/api";
+
+const fetchPosts = (signal?: AbortSignal) => api.get("/posts", { signal });
+
+export const postQueries = {
+  all: () => ["posts"] as const,
+  list: () => queryOptions({ queryKey: [...postQueries.all(), "list"], queryFn: ({ signal }) => fetchPosts(signal) }),
+};
+
+export const usePosts = () => useQuery(postQueries.list());
+```
+
+**Passes**
+
+```tsx
+import { queryOptions } from "@tanstack/react-query";
+
+import { fetchPosts } from "@/api/posts/posts.requests";
+
+export const postQueries = {
+  all: () => ["posts"] as const,
+  list: () => queryOptions({ queryKey: [...postQueries.all(), "list"], queryFn: ({ signal }) => fetchPosts(signal) }),
 };
 ```
 

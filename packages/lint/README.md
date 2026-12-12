@@ -1,6 +1,6 @@
 # @ashstack/lint
 
-Strict shared [oxlint](https://oxc.rs) config: <!-- rule-counts -->156 rules on plain TypeScript, 275 with React, 332 on React Native, 146 of them custom-built<!-- /rule-counts -->. The base entries are `core()`, `react()` and `react-native()`. Effect projects can also use the combined `effectTs()` preset.
+Strict shared [oxlint](https://oxc.rs) config: <!-- rule-counts -->156 rules on plain TypeScript, 276 with React, 333 on React Native, 147 of them custom-built<!-- /rule-counts -->. The base entries are `core()`, `react()` and `react-native()`. Effect projects can also use the combined `effectTs()` preset.
 
 Library-specific rules ship only when you depend on that library, so nothing fires about code you don't have.
 

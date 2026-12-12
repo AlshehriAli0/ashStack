@@ -156,6 +156,7 @@ export const reactRegistry: ModuleMeta[] = [
       "no-inline-keys": {},
       "no-deprecated-filters": {},
       "require-destructured-hooks": {},
+      "one-role-per-file": {},
       "no-fetch-in-query-fn": {},
       "next-page-param-undefined": {},
       "exhaustive-key": {},

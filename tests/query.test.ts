@@ -2,6 +2,118 @@ import query from "../packages/lint/dist/react/rules/query/index.js";
 import { moduleTests } from "./harness.js";
 
 moduleTests(query, {
+  "one-role-per-file": {
+    valid: [
+      {
+        name: "a key factory that calls imported requests",
+        code: `
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import { fetchPost, fetchPosts } from "./posts.requests";
+
+const keepDenial = previous => error => {
+  throw previous ?? error;
+};
+
+export const postQueries = {
+  detail: id =>
+    queryOptions({ queryKey: ["posts", id], queryFn: ({ signal }) => fetchPost(id, signal).catch(keepDenial(null)) }),
+  list: () => infiniteQueryOptions({ queryKey: ["posts"], queryFn: ({ signal }) => fetchPosts(signal) }),
+};
+`,
+      },
+      {
+        name: "several query hooks are one role",
+        code: `
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+
+export const usePost = id => useQuery(postQueries.detail(id));
+export const usePosts = () => useInfiniteQuery(postQueries.list());
+`,
+      },
+      {
+        name: "a shared mutation hook that takes its mutationFn",
+        code: `
+import { useMutation } from "@tanstack/react-query";
+
+const usePostMutation = mutationFn => useMutation({ mutationFn });
+
+export const useCreatePost = () => usePostMutation(createPost);
+`,
+      },
+      {
+        name: "same-named functions from another module",
+        code: `
+import { QueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "./store";
+
+export const usePost = () => [useQuery(), useMutation()];
+`,
+      },
+    ],
+    invalid: [
+      {
+        name: "a whole feature in one file reports once and names every file to make",
+        code: `
+import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
+
+const fetchPosts = signal => api.get("/posts", { signal });
+async function createPost(input) {
+  return api.post("/posts", input);
+}
+
+export const postQueries = {
+  list: () => queryOptions({ queryKey: ["posts"], queryFn: ({ signal }) => fetchPosts(signal) }),
+};
+
+export const usePosts = () => useQuery(postQueries.list());
+export const useCreatePost = () => useMutation({ mutationFn: createPost });
+`,
+        errors: [
+          {
+            message:
+              "request functions, a key factory, query hooks and mutation hooks. Give each its own file: `<feature>.requests.ts`, `<feature>.keys.ts`, `<feature>.queries.ts`, `<feature>.mutations.ts`",
+          },
+        ],
+      },
+      {
+        name: "query hooks beside mutation hooks, through aliases",
+        code: `
+import { useMutation as useWrite, useQuery as useRead } from "@tanstack/react-query";
+
+export const usePost = id => useRead(postQueries.detail(id));
+export const useCreatePost = () => useWrite({ mutationFn: createPost });
+`,
+        errors: [{ message: "query hooks and mutation hooks", line: 5, column: 36 }],
+      },
+      {
+        name: "a namespace import",
+        code: `
+import * as Query from "@tanstack/react-query";
+
+export const postQueries = { list: () => Query.queryOptions({ queryKey: ["posts"], queryFn: fetchPosts }) };
+export const usePosts = () => Query.useSuspenseQuery(postQueries.list());
+`,
+        errors: [{ message: "a key factory and query hooks" }],
+      },
+      {
+        name: "a request declared beside the only hook that runs it, through await and catch",
+        code: `
+import { useQuery } from "@tanstack/react-query";
+
+const loadPosts = async signal => api.get("/posts", { signal });
+
+export const usePosts = () =>
+  useQuery({
+    queryKey: postKeys.all(),
+    queryFn: async ({ signal }) => {
+      return await loadPosts(signal).catch(report);
+    },
+  });
+`,
+        errors: [{ message: "request functions and query hooks" }],
+      },
+    ],
+  },
   "next-page-param-undefined": {
     valid: [
       {

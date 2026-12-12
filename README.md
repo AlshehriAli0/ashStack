@@ -16,7 +16,7 @@
 
 Two packages: [`@ashstack/lint`](packages/lint) and [`@ashstack/fmt`](packages/fmt). Install once per project instead of copying a lint config around and watching the copies drift.<!-- rule-counts -->
 
-- **156 rules** on plain TypeScript, **275** with React, **332** on React Native, 146 of them custom-built
+- **156 rules** on plain TypeScript, **276** with React, **333** on React Native, 147 of them custom-built
 - library-specific rules ship only when you depend on that library: 18 self-detecting modules<!-- /rule-counts -->
 - every rule is in [RULES.md](packages/lint/RULES.md), with options and examples, generated and CI-checked
 - your `rules` block always wins
