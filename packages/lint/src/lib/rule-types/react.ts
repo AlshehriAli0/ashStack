@@ -23,6 +23,7 @@ export type ReactRuleId =
   | "@ashstack/query/no-inline-keys"
   | "@ashstack/query/no-deprecated-filters"
   | "@ashstack/query/require-destructured-hooks"
+  | "@ashstack/query/one-role-per-file"
   | "@ashstack/query/no-fetch-in-query-fn"
   | "@ashstack/query/next-page-param-undefined"
   | "@ashstack/query/exhaustive-key"
@@ -206,6 +207,14 @@ declare module "oxlint" {
      * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/query.md#ashstackqueryrequire-destructured-hooks
      */
     "@ashstack/query/require-destructured-hooks"?: RuleSetting;
+    /**
+     * Require a file to hold only one of a feature's request functions, key factory, query hooks and mutation hooks. Mixed together, a change to one pulls in the others, and callers reach past the key factory because it is not a module of its own.
+     *
+     * **Default: on**, when `@tanstack/react-query` is a dependency.
+     *
+     * @see https://github.com/AlshehriAli0/ashStack/blob/main/packages/lint/rules/query.md#ashstackqueryone-role-per-file
+     */
+    "@ashstack/query/one-role-per-file"?: RuleSetting;
     /**
      * Disallow a bare `fetch(` inside a `queryFn` or `mutationFn`.
      *
